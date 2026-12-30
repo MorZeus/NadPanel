@@ -30,17 +30,41 @@
 
     <div>
       <div style="font-weight:700;margin-bottom:4px;">{{ t('ui.admin_backup.11', lang) }}</div>
-      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:10px;">
-        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="when" value="now" checked> {{ t('ui.admin_backup.12', lang) }}</label>
-        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="when" value="cron"> {{ t('ui.admin_backup.13', lang) }}</label>
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:6px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="when" value="now" checked onchange="document.getElementById('ab-cron-box').style.display='none';"> {{ t('ui.admin_backup.12', lang) }}</label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="when" value="cron" onchange="document.getElementById('ab-cron-box').style.display='block';"> {{ t('ui.admin_backup.13', lang) }}</label>
       </div>
+      <div id="ab-cron-box" class="da-subbox" style="display:none;padding:8px;margin-bottom:10px;font-size:12px;">
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+          <button type="button" class="da-classic-btn" onclick="abSetCron('0','5','*','*','*')">Daily 05:00</button>
+          <button type="button" class="da-classic-btn" onclick="abSetCron('0','*/6','*','*','*')">Every 6h</button>
+          <button type="button" class="da-classic-btn" onclick="abSetCron('0','3','*','*','0')">Weekly</button>
+          <button type="button" class="da-classic-btn" onclick="abSetCron('0','*','*','*','*')">Hourly</button>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <tr><td style="text-align:end;padding:2px 6px;">Minute:</td><td><input type="text" id="ab-c-min" name="cron_minute" value="0" style="width:62px;padding:2px 5px;" dir="ltr"></td><td class="muted" style="padding-inline-start:6px;">0-59</td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Hour:</td><td><input type="text" id="ab-c-hour" name="cron_hour" value="5" style="width:62px;padding:2px 5px;" dir="ltr"></td><td class="muted" style="padding-inline-start:6px;">0-23</td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Day of Month:</td><td><input type="text" id="ab-c-dom" name="cron_dom" value="*" style="width:62px;padding:2px 5px;" dir="ltr"></td><td class="muted" style="padding-inline-start:6px;">1-31</td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Month:</td><td><input type="text" id="ab-c-mon" name="cron_month" value="*" style="width:62px;padding:2px 5px;" dir="ltr"></td><td class="muted" style="padding-inline-start:6px;">1-12</td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Day of Week:</td><td><input type="text" id="ab-c-dow" name="cron_dow" value="*" style="width:62px;padding:2px 5px;" dir="ltr"></td><td class="muted" style="padding-inline-start:6px;">0-7</td></tr>
+        </table>
+      </div>
+      <script>
+        function abSetCron(m,h,d,mo,w){
+          document.getElementById('ab-c-min').value=m;
+          document.getElementById('ab-c-hour').value=h;
+          document.getElementById('ab-c-dom').value=d;
+          document.getElementById('ab-c-mon').value=mo;
+          document.getElementById('ab-c-dow').value=w;
+        }
+      </script>
 
       <div style="font-weight:700;margin-bottom:4px;">{{ t('ui.admin_backup.14', lang) }}</div>
       <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;">
         <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="what" value="all" checked> {{ t('ui.admin_backup.15', lang) }}</label>
         <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="what" value="selected"> {{ t('ui.admin_backup.16', lang) }}</label>
       </div>
-      <div style="border:1px solid #b5c3d1;padding:6px 10px;background:#f8fafc;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px;">
+      <div class="da-subbox" style="padding:6px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px;">
         <label><input type="checkbox" checked> Domains Directory</label>
         <label><input type="checkbox" checked> E-Mail Accounts</label>
         <label><input type="checkbox" checked> Ftp Accounts</label>
@@ -54,14 +78,45 @@
 
     <div>
       <div style="font-weight:700;margin-bottom:4px;">{{ t('ui.admin_backup.17', lang) }}</div>
-      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;">
-        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="where" value="local" checked> Local: /var/backups/hostpanel</label>
-        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="where" value="ftp"> FTP / Remote</label>
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:6px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;width:100%;">
+          <input type="radio" name="where" value="local" checked>
+          <span>Local:</span>
+          <input type="text" name="local_path" value="/home/admin/admin_backups" style="flex:1;padding:2px 6px;" dir="ltr">
+        </label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;">
+          <input type="radio" name="where" value="ftp">
+          <span>Ftp</span>
+        </label>
       </div>
-      <div style="border:1px solid #b5c3d1;padding:8px;background:#f8fafc;font-size:12px;">
-        <div>IP: <input type="text" name="ftp_ip" style="width:140px;padding:2px 4px;" dir="ltr"></div>
-        <div style="margin-top:4px;">User: <input type="text" name="ftp_user" style="width:140px;padding:2px 4px;" dir="ltr"></div>
-        <div style="margin-top:4px;">Path: <input type="text" name="ftp_path" value="/" style="width:140px;padding:2px 4px;" dir="ltr"></div>
+      <div class="da-subbox" style="padding:8px;font-size:12px;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <tr><td style="text-align:end;padding:2px 6px;">IP:</td><td><input type="text" name="ftp_ip" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Username:</td><td><input type="text" name="ftp_user" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Password:</td><td><input type="password" name="ftp_pass" data-no-gen="1" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Remote Path:</td><td><input type="text" name="ftp_path" value="/" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Port:</td><td><input type="number" name="ftp_port" value="21" style="width:80px;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Secure FTP:</td><td>
+            <select name="ftp_secure" style="padding:2px 5px;">
+              <option value="no">No</option>
+              <option value="ftps">FTPS</option>
+              <option value="sftp">SFTP</option>
+            </select>
+          </td></tr>
+        </table>
+      </div>
+      <div class="da-bar" style="margin-top:4px;gap:6px;flex-wrap:wrap;">
+        <span style="color:#fff;">Append to path:</span>
+        <select name="append_to_path" onchange="document.getElementById('ab-custom-append').style.display=this.value==='custom'?'inline-block':'none';" style="padding:2px 5px;">
+          <option value="">Nothing</option>
+          <option value="dow">Day of Week: /Wednesday</option>
+          <option value="dom">Day of Month: /30</option>
+          <option value="wom">Week of Month: /week-5</option>
+          <option value="month">Month: /Dec</option>
+          <option value="date">Full Date: /2026-12-30</option>
+          <option value="custom">Custom:</option>
+        </select>
+        <input type="text" id="ab-custom-append" name="custom_append" placeholder="/custom-dir" style="display:none;width:120px;padding:2px 5px;" dir="ltr">
       </div>
       <div style="text-align:end;margin-top:12px;">
         <span>{{ t('ui.admin_backup.18', lang) }}</span>
@@ -73,25 +128,128 @@
 
 <hr style="margin:18px 0;border:none;border-top:1px solid #cbd5e1;">
 
-<h3 style="text-align:center;margin:4px 0 12px;">{{ t('ui.admin_backup.20', lang) }}</h3>
-<table class="da-table" style="margin-bottom:16px;">
-  <thead><tr><th>{{ t('ui.admin_backup.21', lang) }}</th><th>{{ t('ui.admin_backup.22', lang) }}</th><th>{{ t('ui.admin_backup.23', lang) }}</th><th>{{ t('ui.admin_backup.24', lang) }}</th><th>{{ t('ui.admin_backup.25', lang) }}</th></tr></thead>
-  <tbody>
-    {% for b in backups %}
-    <tr>
-      <td>{{ b.username }}</td>
-      <td>{{ b.kind }}</td>
-      <td dir="ltr">{{ b.target }}</td>
-      <td>{{ b.size }}</td>
-      <td>
-        <form method="post" action="/backup/{{ b.id }}/restore" style="display:inline;"><button type="submit" class="da-classic-btn">{{ t('ui.admin_backup.26', lang) }}</button></form>
-      </td>
-    </tr>
-    {% else %}
-    <tr><td colspan="5" class="muted">{{ t('ui.admin_backup.27', lang) }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+<h3 style="text-align:center;margin:4px 0 12px;">{{ 'Restore Backup' if is_en else 'بازیابی بکاپ' }}</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start;margin-bottom:18px;">
+  <div>
+    <div style="font-weight:700;margin-bottom:4px;">Step 1: From Where</div>
+    <form method="get" action="/admin/backup">
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:6px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;width:100%;">
+          <input type="radio" name="r_where" value="local" checked>
+          <span>Local:</span>
+          <input type="text" name="restore_dir" value="{{ restore_dir }}" style="flex:1;padding:2px 6px;" dir="ltr">
+        </label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;">
+          <input type="radio" name="r_where" value="ftp"> <span>Ftp</span>
+        </label>
+      </div>
+      <div class="da-subbox" style="padding:8px;font-size:12px;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <tr><td style="text-align:end;padding:2px 6px;">IP:</td><td><input type="text" name="r_ftp_ip" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Username:</td><td><input type="text" name="r_ftp_user" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Password:</td><td><input type="password" name="r_ftp_pass" data-no-gen="1" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Remote Path:</td><td><input type="text" name="r_ftp_path" value="/" style="width:100%;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Port:</td><td><input type="number" name="r_ftp_port" value="21" style="width:80px;padding:2px 5px;" dir="ltr"></td></tr>
+          <tr><td style="text-align:end;padding:2px 6px;">Secure FTP:</td><td><select name="r_ftp_sec" style="padding:2px 5px;"><option value="no">No</option><option value="ftps">FTPS</option><option value="sftp">SFTP</option></select></td></tr>
+        </table>
+      </div>
+      <div class="da-bar" style="justify-content:center;margin-top:2px;">
+        <button type="submit" class="da-classic-btn">Update Files</button>
+      </div>
+    </form>
+  </div>
+
+  <form method="post" action="/admin/backup/restore" style="display:contents;">
+    <input type="hidden" name="restore_dir" value="{{ restore_dir }}">
+    <div>
+      <div style="font-weight:700;margin-bottom:4px;">Step 2: Select IP</div>
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="ip_choice" value="backup" checked> Use the IP stored in the backup</label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="ip_choice" value="list"> Use the IP from the list:</label>
+      </div>
+      <div class="da-subbox" style="padding:8px;font-size:12px;">
+        <select name="selected_ip" style="width:100%;padding:3px 6px;">
+          {% for ip in ips %}<option value="{{ ip.ip }}">{{ ip.ip }} - Server</option>{% endfor %}
+        </select>
+      </div>
+      <p class="muted" style="font-size:11.5px;margin-top:8px;line-height:1.5;">
+        * Note that you must set the IP to be shared if you want to add multiple users to it.<br>
+        * If the user already exists, only web/mail/DB data will be restored cleanly.
+      </p>
+    </div>
+
+    <div>
+      <div style="font-weight:700;margin-bottom:4px;">Step 3: Select File(s)</div>
+      <div style="font-size:12px;margin-bottom:6px;">Location: <strong dir="ltr">{{ restore_dir }}</strong></div>
+      <table class="da-table" style="margin-bottom:6px;">
+        <thead><tr><th>File</th><th style="text-align:center;">Select</th></tr></thead>
+        <tbody>
+          {% for rf in restore_files %}
+          <tr>
+            <td dir="ltr" style="font-size:12px;">{{ rf }}</td>
+            <td style="text-align:center;"><input type="checkbox" name="restore_files" value="{{ rf }}"></td>
+          </tr>
+          {% else %}
+          {% for b in backups %}
+          <tr>
+            <td dir="ltr" style="font-size:12px;">{{ b.username }} ({{ b.kind }}) - {{ b.target }}</td>
+            <td style="text-align:center;"><a class="da-classic-btn" href="#" onclick="event.preventDefault();fetch('/backup/{{ b.id }}/restore',{method:'POST'}).then(()=>location.reload());">Restore</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="2" class="muted">No backup files found in {{ restore_dir }}.</td></tr>
+          {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+      <div style="text-align:end;"><button type="submit" class="da-classic-btn">Submit</button></div>
+    </div>
+  </form>
+</div>
+
+<h3 style="text-align:center;margin:4px 0 8px;">{{ 'Current Backup Crons' if is_en else 'زمان‌بندی‌های بکاپ فعلی' }}</h3>
+<form method="post" action="/admin/backup/crons/bulk">
+  <table class="da-table" style="margin-bottom:4px;">
+    <thead>
+      <tr>
+        <th>When</th>
+        <th>Who</th>
+        <th>Where</th>
+        <th>What</th>
+        <th>Modify</th>
+        <th style="text-align:center;">Select</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in crons %}
+      <tr>
+        <td style="font-size:11.5px;line-height:1.45;white-space:nowrap;">
+          <div>Minute: <strong>{{ c.cron_min }}</strong></div>
+          <div>Hour: <strong>{{ c.cron_hour }}</strong></div>
+          <div>Day of Month: <strong>{{ c.cron_dom }}</strong></div>
+          <div>Month: <strong>{{ c.cron_month }}</strong></div>
+          <div>Day of Week: <strong>{{ c.cron_dow }}</strong></div>
+        </td>
+        <td>
+          <select multiple size="4" style="min-width:130px;font-size:11.5px;" disabled>
+            {% for u in c.users_list %}<option>{{ u }}</option>{% endfor %}
+          </select>
+        </td>
+        <td dir="ltr" style="font-size:12px;">{{ c.where_path }}</td>
+        <td style="font-size:12px;">{{ c.what_mode }}</td>
+        <td style="font-size:12px;">#{{ c.id }}</td>
+        <td style="text-align:center;"><input type="checkbox" name="cron_ids" value="{{ c.id }}"></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ 'No backup crons scheduled.' if is_en else 'هیچ زمان‌بندی بکاپی ثبت نشده است.' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="da-bar" style="justify-content:flex-end;gap:6px;margin-bottom:16px;">
+    <button type="submit" name="cron_action" value="run" class="da-classic-btn">Run Now</button>
+    <button type="submit" name="cron_action" value="duplicate" class="da-classic-btn">Duplicate</button>
+    <button type="submit" name="cron_action" value="delete" class="da-classic-btn" onclick="return confirm('Delete selected backup cron(s)?');">Delete</button>
+  </div>
+</form>
 
 <h3 style="text-align:center;margin:4px 0 8px;">{{ t('ui.admin_backup.28', lang) }}</h3>
 <form method="post" action="/admin/backup/settings">

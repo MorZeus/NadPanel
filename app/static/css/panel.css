@@ -577,6 +577,10 @@ body.hp-dark .login-input-wrap input { background: #0e1318; border-color: #2c374
 body.hp-dark .login-lang-pill { background: #1d2936; border-color: #2e3e50; color: #a7c7e7; }
 body.hp-dark .login-security-badge { border-top-color: #27303d; color: #8c9aab; }
 
+.da-subbox { background: #f8fafc; border: 1px solid #b5c3d1; color: var(--da-text); }
+body.hp-dark .da-subbox { background: #141720 !important; border-color: #272b38 !important; color: #e5e7eb !important; }
+body.hp-dark .da-subbox label { color: #e5e7eb !important; }
+
 /* ---- Footer ---- */
 .footer {
   display: flex; justify-content: space-between; padding: 10px 20px;

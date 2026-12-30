@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}Backup Progress #{{ job_id }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📦 {{ 'Backup Queue & Progress' if is_en else 'صف و پیشرفت بکاپ' }} <span class="badge">#{{ job_id }}</span></h2>
+  <a class="btn btn-mini" href="/admin/backup">{{ 'Back to Admin Backup' if is_en else 'بازگشت به بکاپ ادمین' }}</a>
+</div>
+
+<div class="panel-section">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <strong id="bk-status-text">Initializing...</strong>
+    <span id="bk-pct-text" style="font-weight:700;">0%</span>
+  </div>
+  <div style="width:100%;height:18px;background:#1e293b;border-radius:9px;overflow:hidden;border:1px solid var(--da-border);margin-bottom:12px;">
+    <div id="bk-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#2563eb,#10b981);transition:width 0.35s ease;"></div>
+  </div>
+  <div class="muted" id="bk-step-text" style="font-size:13px;margin-bottom:10px;">Waiting in queue...</div>
+  <pre id="bk-log" dir="ltr" style="background:#0b0e14;color:#cbd5e1;padding:10px;border-radius:6px;max-height:260px;overflow:auto;font-size:12px;line-height:1.5;">Preparing backup job...</pre>
+</div>
+
+<script>
+(function(){
+  var jobId = {{ job_id }};
+  var bar = document.getElementById('bk-bar');
+  var pctEl = document.getElementById('bk-pct-text');
+  var stEl = document.getElementById('bk-status-text');
+  var stepEl = document.getElementById('bk-step-text');
+  var logEl = document.getElementById('bk-log');
+
+  function poll() {
+    fetch('/admin/backup/job/' + jobId + '/status')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var pct = d.progress || 0;
+        bar.style.width = pct + '%';
+        pctEl.textContent = pct + '%';
+        stEl.textContent = 'Status: ' + (d.status || '').toUpperCase();
+        stepEl.textContent = d.current_step || '';
+        logEl.textContent = d.log || '';
+        logEl.scrollTop = logEl.scrollHeight;
+        if (d.status === 'queued' || d.status === 'running') {
+          setTimeout(poll, 700);
+        }
+      })
+      .catch(function(){ setTimeout(poll, 1200); });
+  }
+  poll();
+})();
+</script>
+{% endblock %}

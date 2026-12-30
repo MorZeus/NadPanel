@@ -91,6 +91,18 @@ for p in 22/tcp 80/tcp 443/tcp "${PANEL_PORT}/tcp" 53 21/tcp 25/tcp 143/tcp 587/
 done
 ufw --force enable >/dev/null 2>&1 || true
 
+# Isolate panel SFTP users inside /home/<username> (OpenSSH Chroot Jail)
+groupadd -f sftpusers
+sed -i 's|.*Subsystem.*sftp.*|Subsystem sftp internal-sftp|' /etc/ssh/sshd_config
+cat > /etc/ssh/sshd_config.d/nadpanel_chroot.conf <<'CHROOT'
+Match Group sftpusers
+    ChrootDirectory /home/%u
+    ForceCommand internal-sftp
+    AllowTcpForwarding no
+    X11Forwarding no
+CHROOT
+sshd -t && systemctl reload ssh || true
+
 systemctl daemon-reload
 systemctl enable --now nginx mariadb named fail2ban opendkim spamassassin nadpanel.service
 

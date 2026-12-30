@@ -377,18 +377,27 @@ class SshSysOps(SysOps):
         self._exec(f"rm -rf {self._sh_quote('/etc/letsencrypt/live/' + domain)}", sudo=True, check=False)
 
     def sync_ssh_user(self, username: str, enabled: bool, password: str = "") -> None:
-        """Ensure Linux system user exists and has /bin/bash (or /usr/sbin/nologin) for SSH."""
+        """Ensure Linux system user exists and is jailed to /home/<user> for SFTP/SSH."""
         uname = (username or "").strip().lower()
         if not re.match(r"^[a-z_][a-z0-9_-]{0,31}$", uname) or uname in ("root", "netadmin", "www-data"):
             return
         shell = "/bin/bash" if enabled else "/usr/sbin/nologin"
+        self._exec("groupadd -f sftpusers", sudo=True, check=False)
         _, exists, _ = self._exec(f"id -u {self._sh_quote(uname)} >/dev/null 2>&1 && echo YES || echo NO", check=False)
         if exists.strip() != "YES":
             if not enabled:
                 return
-            self._exec(f"useradd -m -s {shell} {self._sh_quote(uname)}", sudo=True)
+            self._exec(f"useradd -m -s {shell} -G sftpusers {self._sh_quote(uname)}", sudo=True)
         else:
-            self._exec(f"usermod -s {shell} {self._sh_quote(uname)}", sudo=True)
+            self._exec(f"usermod -s {shell} -aG sftpusers {self._sh_quote(uname)}", sudo=True)
+        # OpenSSH ChrootDirectory requires /home/<user> owned by root:root (0755)
+        home_dir = f"/home/{uname}"
+        self._exec(
+            f"mkdir -p {self._sh_quote(home_dir + '/domains')} && "
+            f"chown root:root {self._sh_quote(home_dir)} && chmod 0755 {self._sh_quote(home_dir)} && "
+            f"chown -R {self._sh_quote(uname + ':' + uname)} {self._sh_quote(home_dir + '/domains')}",
+            sudo=True,
+        )
         if password:
             self._exec("chpasswd", sudo=True, stdin_data=f"{uname}:{password}\n")
 
