@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.packages.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📦 {{ t('ui.packages.2', lang) }}</h2>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="muted">{{ t('ui.packages.3', lang) }} {{ packages | length }}</span>
+    <a class="btn btn-primary btn-mini" href="/admin/packages/new">➕ {{ t('ui.packages.4', lang) }}</a>
+  </div>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>{{ t('ui.packages.16', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.packages.17', lang) }}</th><th>{{ t('ui.packages.18', lang) }}</th><th>{{ t('ui.packages.19', lang) }}</th><th>DB</th><th>{{ t('ui.packages.20', lang) }}</th><th>{{ t('ui.packages.21', lang) }}</th><th>{{ t('ui.packages.22', lang) }}</th><th>{{ t('ui.packages.23', lang) }}</th><th>{{ t('ui.packages.24', lang) }}</th></tr></thead>
+    <tbody>
+      {% for p in packages %}
+      <tr>
+        <td>{{ p.id }}</td>
+        <td><strong>{{ p.name }}</strong></td>
+        <td>{{ p.disk_quota or '∞' }}</td>
+        <td>{{ p.max_domains or '∞' }}</td>
+        <td>{{ p.max_mysql or '∞' }}</td>
+        <td>{{ p.max_email or '∞' }}</td>
+        <td>{{ p.max_users or '∞' }}</td>
+        <td>{{ p.bandwidth_mb or '∞' }}</td>
+        <td>{% if p.is_default %}✅{% else %}—{% endif %}</td>
+        <td class="actions-cell">
+          <a class="btn btn-mini" href="/admin/packages/{{ p.id }}/edit">{{ 'Edit' if is_en else 'ویرایش' }}</a>
+          <form method="post" action="/admin/packages/{{ p.id }}/delete" class="inline-form" onsubmit="return confirm('Delete package {{ p.name }}?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.packages.25', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="muted">{{ t('ui.packages.26', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

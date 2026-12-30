@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_plugins.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🧩 {{ t('ui.admin_plugins.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>{{ t('ui.admin_plugins.3', lang) }}</h3>
+  <form method="post" action="/admin/plugins/install" class="form-grid">
+    <label><span>{{ t('ui.admin_plugins.4', lang) }}</span><input type="text" name="slug" required placeholder="redis-cache"></label>
+    <label><span>{{ t('ui.admin_plugins.5', lang) }}</span><input type="text" name="name" required placeholder="Redis Cache Manager"></label>
+    <label><span>{{ t('ui.admin_plugins.6', lang) }}</span><input type="text" name="version" value="1.0.0"></label>
+    <label><span>{{ t('ui.admin_plugins.7', lang) }}</span><input type="text" name="author" placeholder="NadPanel Team"></label>
+    <label style="grid-column:1/-1;"><span>{{ t('ui.admin_plugins.8', lang) }}</span><input type="text" name="description" placeholder="{{ t('ui.admin_plugins.9', lang) }}"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_plugins.10', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>{{ t('ui.admin_plugins.11', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.admin_plugins.12', lang) }}</th><th>{{ t('ui.admin_plugins.13', lang) }}</th><th>{{ t('ui.admin_plugins.14', lang) }}</th><th>{{ t('ui.admin_plugins.15', lang) }}</th><th>{{ t('ui.admin_plugins.16', lang) }}</th><th>{{ t('ui.admin_plugins.17', lang) }}</th></tr></thead>
+    <tbody>
+      {% for p in plugins %}
+      <tr>
+        <td><strong>{{ p.name }}</strong><br><span class="muted">{{ p.description }}</span></td>
+        <td><code>{{ p.slug }}</code></td>
+        <td>{{ p.version }}</td>
+        <td>{{ p.author or '—' }}</td>
+        <td>{{ ('✅ Active' if p.enabled else '⏸️ Inactive') if is_en else ('✅ فعال' if p.enabled else '⏸️ غیرفعال') }}</td>
+        <td>
+          <form method="post" action="/admin/plugins/{{ p.id }}/toggle" style="display:inline;">
+            <button type="submit" class="btn btn-ghost btn-sm">{{ ('Disable' if p.enabled else 'Enable') if is_en else ('غیرفعال' if p.enabled else 'فعال') }}</button>
+          </form>
+          <form method="post" action="/admin/plugins/{{ p.id }}/uninstall" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-sm">{{ t('ui.admin_plugins.18', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.admin_plugins.19', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

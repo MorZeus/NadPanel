@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.ssh_keys.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🔑 {{ t('ui.ssh_keys.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>{{ t('ui.ssh_keys.3', lang) }}</h3>
+  <form method="post" action="/ssh-keys/add" class="form-grid">
+    <label><span>{{ t('ui.ssh_keys.4', lang) }}</span><input type="text" name="comment" required placeholder="my-laptop"></label>
+    <label style="grid-column:1/-1;"><span>{{ t('ui.ssh_keys.5', lang) }}</span><textarea name="public_key" rows="3" required dir="ltr" placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..."></textarea></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.ssh_keys.6', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>{{ t('ui.ssh_keys.7', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.ssh_keys.8', lang) }}</th><th>{{ t('ui.ssh_keys.9', lang) }}</th><th>{{ t('ui.ssh_keys.10', lang) }}</th><th>{{ t('ui.ssh_keys.11', lang) }}</th></tr></thead>
+    <tbody>
+      {% for k in keys %}
+      <tr>
+        <td><strong>{{ k.comment }}</strong></td>
+        <td dir="ltr"><code>{{ k.key_type }}</code></td>
+        <td>{{ ('Authorized' if k.authorized else 'Disabled') if is_en else ('مجاز' if k.authorized else 'غیرفعال') }}</td>
+        <td class="actions-cell">
+          <form method="post" action="/ssh-keys/{{ k.id }}/toggle" style="display:inline;"><button type="submit" class="btn btn-ghost btn-sm">{{ t('ui.ssh_keys.12', lang) }}</button></form>
+          <form method="post" action="/ssh-keys/{{ k.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-sm">{{ t('ui.ssh_keys.13', lang) }}</button></form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">{{ t('ui.ssh_keys.14', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

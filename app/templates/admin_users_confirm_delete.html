@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('users.confirm_title', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div style="text-align:center;margin:18px auto;max-width:640px;">
+  <p style="font-size:13px;margin-bottom:6px;">{{ t('users.confirm_p1', lang) }}</p>
+  <p style="font-size:13px;font-weight:700;margin-bottom:12px;">{{ t('users.confirm_p2', lang) }}</p>
+
+  <form method="post" action="/admin/users/bulk">
+    <input type="hidden" name="bulk_action" value="delete">
+    <input type="hidden" name="confirmed" value="1">
+    <table class="da-table">
+      <thead>
+        <tr>
+          <th>{{ t('users.col_user', lang) }}</th>
+          <th>{{ t('users.col_data', lang) }}</th>
+          <th style="text-align:center;">{{ t('common.delete', lang) }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in targets %}
+        <tr>
+          <td><strong>{{ item.username }}</strong></td>
+          <td style="font-size:12px;">
+            {{ t('ui.admin_users_confirm_delete.1', lang) }} <strong dir="ltr">{{ item.domains | join(', ') if item.domains else '—' }}</strong>
+            | {{ t('ui.admin_users_confirm_delete.2', lang) }} {{ item.dbs }}
+            | {{ t('ui.admin_users_confirm_delete.3', lang) }} {{ item.emails }}
+            | {{ t('ui.admin_users_confirm_delete.4', lang) }} {{ item.ftps }}
+          </td>
+          <td style="text-align:center;"><input type="checkbox" name="selected_ids" value="{{ item.id }}" checked></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="da-bar" style="justify-content:flex-end;margin-top:2px;">
+      <button type="submit">{{ t('users.confirm_delete_btn', lang) }}</button>
+      <a href="/admin/users" class="da-classic-btn">{{ t('common.cancel', lang) }}</a>
+    </div>
+  </form>
+</div>
+
+<div class="muted" style="font-size:11.5px;margin-top:20px;">
+  <a href="/" style="color:inherit;">{{ principal.username }}</a> » <a href="/admin/users" style="color:inherit;">{{ t('ui.admin_users_confirm_delete.5', lang) }}</a> » {{ t('ui.admin_users_confirm_delete.6', lang) }}
+</div>
+{% endblock %}

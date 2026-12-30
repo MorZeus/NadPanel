@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}Redis Cache — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>⚡ {{ 'Isolated Redis (Unix Socket)' if is_en else 'سرویس اختصاصی Redis (Unix Socket)' }}</h2>
+  <span class="muted">{{ '128 MB Memory Cap · Zero TCP Exposure' if is_en else 'محدودیت ۱۲۸ مگابایت · بدون پورت باز TCP' }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>{{ 'Instance Status' if is_en else 'وضعیت سرویس اختصاصی' }}</h3>
+  <table class="table">
+    <tbody>
+      <tr><th>{{ 'Status' if is_en else 'وضعیت' }}</th><td>{% if running %}<span style="color:#27ae60;font-weight:700;">● Running (PONG)</span>{% else %}<span class="muted">○ Stopped</span>{% endif %}</td></tr>
+      <tr><th>{{ 'Unix Socket Path' if is_en else 'مسیر سوکت یونیکس' }}</th><td dir="ltr"><code>{{ sock_path }}</code></td></tr>
+      <tr><th>{{ 'Memory Used' if is_en else 'حافظه مصرفی' }}</th><td>{{ mem_used }}</td></tr>
+    </tbody>
+  </table>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+    {% if not running %}
+    <form method="post" action="/redis/enable"><button type="submit" class="btn btn-primary">{{ 'Enable & Start Redis' if is_en else 'فعال‌سازی و شروع Redis' }}</button></form>
+    {% else %}
+    <form method="post" action="/redis/flush"><button type="submit" class="btn">{{ 'Flush Cache' if is_en else 'پاک‌سازی کش (Flush)' }}</button></form>
+    <form method="post" action="/redis/disable"><button type="submit" class="btn btn-danger">{{ 'Stop & Disable' if is_en else 'توقف و غیرفعال‌سازی' }}</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel-section">
+  <h3>WordPress (wp-config.php)</h3>
+  <pre dir="ltr" style="background:#0e1318;color:#d6e1ec;padding:10px;border-radius:6px;overflow:auto;font-size:12px;">define( 'WP_REDIS_SCHEME', 'unix' );
+define( 'WP_REDIS_PATH', '{{ sock_path }}' );</pre>
+</div>
+{% endblock %}

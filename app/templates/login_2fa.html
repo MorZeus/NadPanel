@@ -1,0 +1,43 @@
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ t('ui.login_2fa.1', lang) }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t('ui.login_2fa.2', lang) }} — {{ app_name }}</title>
+  <link rel="stylesheet" href="/static/css/panel.css">
+</head>
+<body class="login-body">
+  <script>try{if(localStorage.getItem('hp_dark')==='1')document.body.classList.add('hp-dark');}catch(e){}</script>
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h1>{{ t('ui.login_2fa.3', lang) }}</h1>
+      <p class="muted">{{ t('ui.login_2fa.4', lang) }}</p>
+    </div>
+
+    {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login/2fa" class="login-form">
+      <input type="hidden" name="pending_token" value="{{ pending_token }}">
+      <label class="login-field">
+        <span>{{ t('ui.login_2fa.5', lang) }}</span>
+        <div class="login-input-wrap">
+          <svg class="login-input-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <input type="text" name="code" autocomplete="one-time-code" required autofocus>
+        </div>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block login-submit-btn">{{ t('ui.login_2fa.6', lang) }}</button>
+    </form>
+
+    <p class="login-footer muted"><a href="/login">{{ t('ui.login_2fa.7', lang) }}</a></p>
+  </div>
+</body>
+</html>

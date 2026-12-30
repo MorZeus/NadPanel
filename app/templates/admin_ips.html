@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_ips.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ t('ui.admin_ips.2', lang) }}</h2>
+  <span class="muted">{{ t('ui.admin_ips.3', lang) }} {{ ips | length }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>➕ {{ t('ui.admin_ips.4', lang) }}</h3>
+  <form method="post" action="/admin/ips/add" class="form-grid">
+    <label><span>IP</span>
+      <input type="text" name="ip" required dir="ltr" placeholder="1.2.3.4"></label>
+    <label><span>{{ t('ui.admin_ips.5', lang) }}</span>
+      <select name="kind"><option value="shared">{{ t('ui.admin_ips.6', lang) }}</option><option value="dedicated">{{ t('ui.admin_ips.7', lang) }}</option></select></label>
+    <label><span>{{ t('ui.admin_ips.8', lang) }}</span>
+      <input type="text" name="note"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_ips.9', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>🌐 {{ t('ui.admin_ips.10', lang) }}</h3>
+  <form method="post" action="/admin/ips/assign" class="form-grid">
+    <label><span>{{ t('ui.admin_ips.11', lang) }}</span>
+      <select name="user_id" required>
+        {% for u in users %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}
+      </select></label>
+    <label><span>{{ t('ui.admin_ips.12', lang) }}</span>
+      <input type="text" name="ip" dir="ltr" list="ip-list">
+      <datalist id="ip-list">
+        {% for i in ips %}<option value="{{ i.ip }}">{{ i.kind }}</option>{% endfor %}
+      </datalist></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_ips.13', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>📋 {{ t('ui.admin_ips.14', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>IP</th><th>{{ t('ui.admin_ips.15', lang) }}</th><th>{{ t('ui.admin_ips.16', lang) }}</th><th>{{ t('ui.admin_ips.17', lang) }}</th><th>{{ t('ui.admin_ips.18', lang) }}</th></tr></thead>
+    <tbody>
+      {% for i in ips %}
+      <tr>
+        <td>{{ i.id }}</td>
+        <td dir="ltr"><strong>{{ i.ip }}</strong></td>
+        <td>{{ ('Dedicated' if i.kind == 'dedicated' else 'Shared') if is_en else ('اختصاصی' if i.kind == 'dedicated' else 'مشترک') }}</td>
+        <td class="muted">{{ i.note or '—' }}</td>
+        <td class="muted">{{ i.assigned_to or '—' }}</td>
+        <td class="actions-cell">
+          <form method="post" action="/admin/ips/{{ i.id }}/delete" class="inline-form" onsubmit="return confirm('Delete {{ i.ip }}?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.admin_ips.19', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.admin_ips.20', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_updates.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🔄 {{ t('ui.admin_updates.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+{% if os_upd.reboot_required %}
+<div class="alert alert-error">⚠️ {{ t('ui.admin_updates.3', lang) }}</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>🐧 {{ t('ui.admin_updates.4', lang) }}</h3>
+  <p>
+    {{ t('ui.admin_updates.5', lang) }} (<code>unattended-upgrades</code>):
+    {% if os_upd.unattended_enabled %}<strong>✅ {{ t('ui.admin_updates.6', lang) }}</strong>{% else %}<strong>❌ {{ t('ui.admin_updates.7', lang) }}</strong>{% endif %}
+    | {{ t('ui.admin_updates.8', lang) }} <strong>{{ os_upd.security_count }}</strong>
+    | {{ t('ui.admin_updates.9', lang) }} <strong>{{ os_upd.total_count }}</strong>
+  </p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    {% if not os_upd.unattended_enabled %}
+    <form method="post" action="/admin/updates/os/enable-auto">
+      <button type="submit" class="btn btn-primary">{{ t('ui.admin_updates.10', lang) }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/admin/updates/os/apply-security">
+      <button type="submit" class="btn btn-primary">{{ t('ui.admin_updates.11', lang) }}</button>
+    </form>
+    <form method="post" action="/admin/updates/os/apply-all">
+      <button type="submit" class="btn btn-ghost">{{ t('ui.admin_updates.12', lang) }}</button>
+    </form>
+  </div>
+
+  <table class="table">
+    <thead><tr><th>{{ t('ui.admin_updates.13', lang) }}</th><th>{{ t('ui.admin_updates.14', lang) }}</th><th>{{ t('ui.admin_updates.15', lang) }}</th><th>{{ t('ui.admin_updates.16', lang) }}</th></tr></thead>
+    <tbody>
+      {% for u in os_upd.upgradable %}
+      <tr>
+        <td><code>{{ u.package }}</code></td>
+        <td>{{ u.current_version or '—' }}</td>
+        <td>{{ u.new_version }}</td>
+        <td>{% if u.is_security %}<span class="badge">{{ t('ui.admin_updates.17', lang) }}</span>{% else %}{{ t('ui.admin_updates.18', lang) }}{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">{{ t('ui.admin_updates.19', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🛡️ {{ t('ui.admin_updates.20', lang) }}</h3>
+  <table class="table" style="margin-bottom:12px;">
+    <tr><th>{{ t('ui.admin_updates.21', lang) }}</th><td>{{ p_status.version }}</td></tr>
+    <tr><th>{{ t('ui.admin_updates.22', lang) }}</th><td><code>{{ p_status.app_sha256 }}</code></td></tr>
+    <tr><th>{{ t('ui.admin_updates.23', lang) }}</th><td>{% if p_status.db_integrity %}✅ {{ t('ui.admin_updates.24', lang) }}{% else %}❌ {{ t('ui.admin_updates.25', lang) }}{% endif %}</td></tr>
+    <tr><th>{{ t('ui.admin_updates.26', lang) }}</th><td><code>{{ p_status.git_branch }} @ {{ p_status.git_commit }}</code></td></tr>
+  </table>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    <form method="post" action="/admin/updates/panel/snapshot">
+      <button type="submit" class="btn btn-ghost">{{ t('ui.admin_updates.27', lang) }}</button>
+    </form>
+    <form method="post" action="/admin/updates/panel/self-update">
+      <button type="submit" class="btn btn-primary">{{ t('ui.admin_updates.28', lang) }}</button>
+    </form>
+  </div>
+
+  <table class="table">
+    <thead><tr><th>{{ t('ui.admin_updates.29', lang) }}</th><th>{{ t('ui.admin_updates.30', lang) }}</th><th>{{ t('ui.admin_updates.31', lang) }}</th></tr></thead>
+    <tbody>
+      {% for s in snapshots %}
+      <tr>
+        <td><code>{{ s.name }}</code></td>
+        <td>{{ s.size }}</td>
+        <td>
+          <form method="post" action="/admin/updates/panel/rollback/{{ s.name }}" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-sm">{{ t('ui.admin_updates.32', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">{{ t('ui.admin_updates.33', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

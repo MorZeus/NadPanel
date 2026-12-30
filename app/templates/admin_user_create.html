@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_user_create.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<form method="post" action="/admin/users/create" onsubmit="if(document.getElementById('hp-pw1').value!==document.getElementById('hp-pw2').value){alert('Passwords do not match');return false;}">
+  <table class="da-table" style="margin-bottom:4px;">
+    <thead><tr><th colspan="3">{{ t('ui.admin_user_create.2', lang) }}</th></tr></thead>
+    <tbody>
+      <tr><td style="width:220px;">Username:</td><td><input type="text" name="username" required pattern="[a-z_][a-z0-9_-]{0,31}" style="width:240px;padding:2px 6px;" dir="ltr"></td><td></td></tr>
+      <tr><td>E-Mail:</td><td><input type="email" name="email" style="width:240px;padding:2px 6px;" dir="ltr"></td><td></td></tr>
+      <tr>
+        <td>Enter Password:</td>
+        <td>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="password" id="hp-pw1" name="password" required minlength="8" style="width:240px;padding:2px 6px;" dir="ltr">
+            <button type="button" class="da-classic-btn" onclick="var s=hpGenStrongPw(22);document.getElementById('hp-pw1').value=s;document.getElementById('hp-pw2').value=s;">⚡ {{ 'Strong' if is_en else 'قوی' }}</button>
+            <button type="button" class="da-classic-btn" style="display:inline-flex;align-items:center;padding:3px 7px;" title="Show / Hide" onclick="hpTogglePw(['hp-pw1','hp-pw2'], this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+        </td>
+        <td></td>
+      </tr>
+      <tr><td>Re-Enter Password:</td><td><input type="password" id="hp-pw2" name="password2" required minlength="8" style="width:240px;padding:2px 6px;" dir="ltr"></td><td></td></tr>
+      <tr><td>Domain:</td><td><input type="text" name="domain" placeholder="example.com" style="width:240px;padding:2px 6px;" dir="ltr"></td><td></td></tr>
+      <tr><td>Role / Package:</td><td>
+        <select name="role" style="padding:2px 6px;">{% for r in roles %}<option value="{{ r }}" {% if r == 'user' %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+        <select name="package_id" style="padding:2px 6px;"><option value="0">— Custom / Unlimited —</option>{% for p in packages %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+      </td><td></td></tr>
+
+      {% for fname, flabel, fdef in [
+        ('bandwidth', 'Bandwidth (MB)', '0'),
+        ('quota', 'Disk Space (MB)', '0'),
+        ('inode', 'Inodes', '0'),
+        ('vdomains', 'Domains', '0'),
+        ('nsubdomains', 'Sub-Domains', '0'),
+        ('nemails', 'Email Accounts', '0'),
+        ('nemailf', 'Email Forwarders', '0'),
+        ('nemailml', 'Mailing Lists', '0'),
+        ('nemailr', 'AutoResponders', '0'),
+        ('daily_limit', 'Daily Send Limit', '-1'),
+        ('mysql', 'MySQL Databases', '0'),
+        ('domainptr', 'Domain Pointers', '0'),
+        ('ftp', 'Ftp Accounts', '0')
+      ] %}
+      <tr>
+        <td>{{ flabel }}</td>
+        <td><input type="text" name="{{ fname }}" value="{{ fdef }}" style="width:120px;padding:2px 6px;" dir="ltr"></td>
+        <td><label style="display:inline-flex;gap:4px;align-items:center;"><input type="checkbox" name="u{{ fname }}" value="1" {% if fdef == '0' %}checked{% endif %}> Unlimited</label></td>
+      </tr>
+      {% endfor %}
+
+      {% for chk, clabel, cdef in [
+        ('aftp', 'Anonymous Ftp Accounts', False),
+        ('cgi', 'CGI Access', False),
+        ('php', 'PHP Access', True),
+        ('spam', 'SpamAssassin', True),
+        ('catchall', 'Catch-All E-mail', False),
+        ('ssl', 'SSL Access', True),
+        ('ssh', 'SSH Access', False),
+        ('jail', 'Jailed Home', False),
+        ('cron', 'Cron Jobs', False),
+        ('sysinfo', 'System Info', True),
+        ('login_keys', 'Login Keys', False),
+        ('git', 'Git', False),
+        ('clamav', 'ClamAV', False),
+        ('dnscontrol', 'DNS Control', True),
+        ('auto_security_txt', 'Automatic security.txt (RFC 9116)', False),
+        ('suspend_at_limit', 'Suspend At Limit', False)
+      ] %}
+      <tr>
+        <td>{{ clabel }}</td>
+        <td colspan="2"><input type="checkbox" name="{{ chk }}" value="1" {% if cdef %}checked{% endif %}></td>
+      </tr>
+      {% endfor %}
+
+      <tr><td>Skin</td><td colspan="2"><select name="skin" style="padding:2px 6px;"><option value="Enhanced" selected>Enhanced</option></select></td></tr>
+      <tr><td>Language</td><td colspan="2"><select name="user_lang" style="padding:2px 6px;"><option value="en">en</option><option value="fa">fa</option></select></td></tr>
+      <tr><td>IP</td><td colspan="2"><select name="assigned_ip" style="padding:2px 6px;">{% for ip in ips %}<option value="{{ ip }}">{{ ip }} - Server</option>{% endfor %}</select></td></tr>
+      <tr><td>Send Email Notification</td><td colspan="2"><input type="checkbox" name="notify" value="1" checked></td></tr>
+    </tbody>
+  </table>
+
+  <table class="da-table" data-no-paginate="1">
+    <thead><tr><th colspan="3">Linux Control Groups - Resource Limits ({{ 'Default: Unlimited' if is_en else 'پیش‌فرض: نامحدود' }})</th></tr></thead>
+    <tbody>
+      {% for cname, clab, cex, cdesc in [
+        ('cpu_quota', 'CPU Quota', '400%', 'Leave blank for Unlimited. Percent of CPU Core (e.g. 100%, 400% for 4 cores).'),
+        ('mem_high', 'Memory High', '1G', 'Leave blank for Unlimited. Throttle memory above this limit (e.g. 512M, 1G).'),
+        ('mem_max', 'Memory Max', '2G', 'Leave blank for Unlimited. Hard memory limit / OOM Killer (e.g. 1G, 2G).'),
+        ('io_read', 'IO Read Bandwidth Max', '5M', 'Leave blank for Unlimited. Max disk read rate (e.g. 5M, 50M).'),
+        ('io_write', 'IO Write Bandwidth Max', '5M', 'Leave blank for Unlimited. Max disk write rate (e.g. 5M, 50M).'),
+        ('iops_read', 'IOPS Read Max', '1K', 'Leave blank for Unlimited. Max disk read operations/sec (e.g. 1K, 5K).'),
+        ('iops_write', 'IOPS Write Max', '1K', 'Leave blank for Unlimited. Max disk write operations/sec (e.g. 1K, 5K).'),
+        ('tasks_max', 'Tasks Max', '512', 'Leave blank for Unlimited. Max concurrent tasks/processes (e.g. 256, 512).')
+      ] %}
+      <tr>
+        <td style="width:220px;">{{ clab }}</td>
+        <td style="width:160px;"><input type="text" name="{{ cname }}" value="" placeholder="Unlimited ({{ cex }})" style="width:140px;padding:2px 6px;" dir="ltr"></td>
+        <td class="muted" style="font-size:11.5px;">{{ cdesc }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="da-bar" style="justify-content:flex-end;margin-top:4px;">
+    <button type="submit">{{ t('ui.admin_user_create.3', lang) }}</button>
+  </div>
+</form>
+
+<div class="muted" style="font-size:11.5px;margin-top:10px;">
+  <a href="/" style="color:inherit;">{{ principal.username }}</a> » <a href="/admin/users" style="color:inherit;">Show Users</a> » Create User
+</div>
+{% endblock %}

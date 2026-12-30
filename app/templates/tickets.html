@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.tickets.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>💬 {{ t('ui.tickets.2', lang) }}</h2>
+  {% if selected %}<a href="/tickets" class="btn btn-ghost">{{ t('ui.tickets.3', lang) }}</a>{% endif %}
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+{% if selected %}
+<div class="panel-section">
+  <h3>#{{ selected.id }} — {{ selected.subject }} <span class="badge">{{ selected.status }}</span></h3>
+  <p class="muted">{{ t('ui.tickets.4', lang) }} <strong>{{ selected.username }}</strong> | {{ t('ui.tickets.5', lang) }} {{ selected.priority }}</p>
+  <div style="display:flex;flex-direction:column;gap:10px;margin:12px 0;">
+    {% for m in messages %}
+    <div style="padding:10px;border:1px solid #334155;border-radius:6px;">
+      <div><strong>{{ m.username }}</strong> <span class="muted">({{ m.role }})</span></div>
+      <div style="margin-top:6px;white-space:pre-wrap;">{{ m.body }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if selected.status != 'closed' %}
+  <form method="post" action="/tickets/{{ selected.id }}/reply" style="margin-bottom:8px;">
+    <textarea name="body" rows="4" style="width:100%;" required placeholder="{{ t('ui.tickets.6', lang) }}"></textarea>
+    <div class="form-actions" style="margin-top:8px;">
+      <button type="submit" class="btn btn-primary">{{ t('ui.tickets.7', lang) }}</button>
+    </div>
+  </form>
+  <form method="post" action="/tickets/{{ selected.id }}/close">
+    <button type="submit" class="btn btn-danger btn-sm">{{ t('ui.tickets.8', lang) }}</button>
+  </form>
+  {% endif %}
+</div>
+{% else %}
+<div class="panel-section">
+  <h3>{{ t('ui.tickets.9', lang) }}</h3>
+  <form method="post" action="/tickets/create" class="form-grid">
+    <label><span>{{ t('ui.tickets.10', lang) }}</span><input type="text" name="subject" required></label>
+    <label><span>{{ t('ui.tickets.11', lang) }}</span>
+      <select name="priority">
+        <option value="low">{{ t('ui.tickets.12', lang) }}</option>
+        <option value="normal" selected>{{ t('ui.tickets.13', lang) }}</option>
+        <option value="high">{{ t('ui.tickets.14', lang) }}</option>
+      </select>
+    </label>
+    <label style="grid-column:1/-1;"><span>{{ t('ui.tickets.15', lang) }}</span><textarea name="body" rows="3" required></textarea></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.tickets.16', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>{{ t('ui.tickets.17', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.tickets.18', lang) }}</th><th>{{ t('ui.tickets.19', lang) }}</th><th>{{ t('ui.tickets.20', lang) }}</th><th>{{ t('ui.tickets.21', lang) }}</th><th>{{ t('ui.tickets.22', lang) }}</th></tr></thead>
+    <tbody>
+      {% for t in tickets %}
+      <tr>
+        <td>{{ t.id }}</td>
+        <td>{{ t.subject }}</td>
+        <td>{{ t.username }}</td>
+        <td>{{ t.priority }}</td>
+        <td><span class="badge">{{ t.status }}</span></td>
+        <td><a href="/tickets/{{ t.id }}" class="btn btn-ghost btn-sm">{{ t('ui.tickets.23', lang) }}</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.tickets.24', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

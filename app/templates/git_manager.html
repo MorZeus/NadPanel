@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ 'Git Manager' if is_en else 'مدیریت Git' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🔀 {{ 'Git Manager' if is_en else 'مدیریت مخازن Git' }}</h2>
+  <span class="muted">{{ 'Deploy & Pull Repositories' if is_en else 'کلون و به‌روزرسانی خودکار مخازن' }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>➕ {{ 'Clone / Connect Repository' if is_en else 'اتصال و کلون مخزن جدید' }}</h3>
+  <form method="post" action="/git/clone" class="form-grid">
+    <label><span>{{ 'Domain' if is_en else 'دامنه' }}</span>
+      <select name="domain" required>
+        {% for d in domains %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><span>{{ 'Subfolder (optional)' if is_en else 'زیرپوشه (اختیاری)' }}</span><input type="text" name="subdir" placeholder="app" dir="ltr"></label>
+    <label><span>{{ 'Repository URL (HTTPS)' if is_en else 'آدرس مخزن (HTTPS)' }}</span><input type="url" name="repo_url" placeholder="https://github.com/user/repo.git" required dir="ltr"></label>
+    <label><span>{{ 'Branch' if is_en else 'شاخه (Branch)' }}</span><input type="text" name="branch" value="main" required dir="ltr"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ 'Clone Repository' if is_en else 'کلون مخزن' }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>{{ 'Connected Repositories' if is_en else 'مخازن متصل' }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ 'Domain' if is_en else 'دامنه' }}</th><th>{{ 'Path' if is_en else 'مسیر' }}</th><th>{{ 'Repository' if is_en else 'مخزن' }}</th><th>{{ 'Branch' if is_en else 'شاخه' }}</th><th>{{ 'Last Commit' if is_en else 'آخرین کامیت' }}</th><th>{{ 'Actions' if is_en else 'عملیات' }}</th></tr></thead>
+    <tbody>
+      {% for r in repos %}
+      <tr>
+        <td dir="ltr"><strong>{{ r.domain }}</strong></td>
+        <td dir="ltr"><code>/public_html{{ '/' + r.subdir if r.subdir else '' }}</code></td>
+        <td dir="ltr" style="font-size:12px;">{{ r.repo_url }}</td>
+        <td><code>{{ r.branch }}</code></td>
+        <td dir="ltr" style="font-size:12px;" class="muted">{{ r.last_status or '—' }}</td>
+        <td class="actions-cell">
+          <form method="post" action="/git/{{ r.id }}/pull" class="inline-form">
+            <button type="submit" class="btn btn-mini btn-primary">⬇ Pull</button>
+          </form>
+          <form method="post" action="/git/{{ r.id }}/delete" class="inline-form" onsubmit="return confirm('Remove this Git connection?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ 'Remove' if is_en else 'حذف' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ 'No Git repositories connected yet.' if is_en else 'هنوز مخزن Git متصل نشده است.' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

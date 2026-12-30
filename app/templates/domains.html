@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.domains.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ t('ui.domains.2', lang) }}</h2>
+  <span class="muted">{{ t('ui.domains.3', lang) }} {{ domains | length }}</span>
+</div>
+
+{% if msg %}
+  <div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>➕ {{ t('ui.domains.4', lang) }}</h3>
+  <form method="post" action="/domains/create" class="form-grid">
+    <label>
+      <span>{{ t('ui.domains.5', lang) }}</span>
+      <input type="text" name="domain" required placeholder="example.com" pattern="[a-z0-9.-]+\.[a-z]{2,}">
+    </label>
+    <label>
+      <span>{{ t('ui.domains.6', lang) }}</span>
+      <select name="php_version">
+        <option value="8.1">PHP 8.1</option>
+        <option value="8.3">PHP 8.3</option>
+      </select>
+    </label>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ t('ui.domains.7', lang) }}</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>🌍 {{ t('ui.domains.8', lang) }}</h3>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th><th>{{ t('ui.domains.9', lang) }}</th><th>PHP</th><th>SSL</th><th>{{ t('ui.domains.10', lang) }}</th><th>{{ t('ui.domains.11', lang) }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in domains %}
+      <tr>
+        <td>{{ d.id }}</td>
+        <td><strong>{{ d.domain }}</strong></td>
+        <td>{{ d.php_version }}</td>
+        <td>
+          {% if d.ssl_mode == 'none' %}<span class="badge badge-warn">{{ t('ui.domains.12', lang) }}</span>
+          {% else %}<span class="badge badge-ok">{{ d.ssl_mode }}</span>{% endif %}
+        </td>
+        <td class="muted" dir="ltr">{{ d.docroot or '—' }}</td>
+        <td class="actions-cell">
+          <form method="post" action="/domains/{{ d.id }}/php" class="inline-form">
+            <select name="php_version">
+              {% for pv in ['7.4', '8.1', '8.2', '8.3'] %}
+              <option value="{{ pv }}" {% if d.php_version == pv %}selected{% endif %}>PHP {{ pv }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-mini">{{ t('ui.domains.13', lang) }}</button>
+          </form>
+          <form method="post" action="/domains/{{ d.id }}/ssl" class="inline-form">
+            <select name="ssl_mode">
+              <option value="none">{{ t('ui.domains.14', lang) }}</option>
+              <option value="self">Self-Signed</option>
+              <option value="le">Let's Encrypt</option>
+              <option value="custom">custom</option>
+            </select>
+            <input type="email" name="email" placeholder="{{ t('ui.domains.15', lang) }}" dir="ltr">
+            <button type="submit" class="btn btn-mini">{{ t('ui.domains.16', lang) }}</button>
+          </form>
+          <form method="post" action="/domains/{{ d.id }}/delete" class="inline-form" onsubmit="return confirm('Delete {{ d.domain }}?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.domains.17', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.domains.18', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if domains %}
+<div class="panel-section">
+  <h3>🧩 {{ t('ui.domains.19', lang) }}</h3>
+  <form method="post" action="/domains/subdomains/create" class="form-grid">
+    <label><span>{{ t('ui.domains.20', lang) }}</span><input type="text" name="sublabel" required placeholder="blog"></label>
+    <label><span>{{ t('ui.domains.21', lang) }}</span>
+      <select name="domain_id">{% for d in domains %}<option value="{{ d.id }}">{{ d.domain }}</option>{% endfor %}</select>
+    </label>
+    <label><span>{{ t('ui.domains.22', lang) }}</span>
+      <select name="php_version"><option value="8.1">PHP 8.1</option><option value="8.2">PHP 8.2</option><option value="8.3">PHP 8.3</option></select>
+    </label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.domains.23', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>↪️ {{ t('ui.domains.24', lang) }}</h3>
+  <form method="post" action="/domains/redirects/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.domains.25', lang) }}</span>
+      <select name="domain_id">{% for d in domains %}<option value="{{ d.id }}">{{ d.domain }}</option>{% endfor %}</select>
+    </label>
+    <label><span>{{ t('ui.domains.26', lang) }}</span><input type="text" name="source_path" value="/" dir="ltr"></label>
+    <label><span>{{ t('ui.domains.27', lang) }}</span><input type="url" name="target_url" required placeholder="https://example.com" dir="ltr"></label>
+    <label><span>{{ t('ui.domains.28', lang) }}</span><select name="code"><option value="301">{{ t('ui.domains.29', lang) }}</option><option value="302">{{ t('ui.domains.30', lang) }}</option></select></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.domains.31', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.domains.32', lang) }}</th><th>{{ t('ui.domains.33', lang) }}</th><th>{{ t('ui.domains.34', lang) }}</th><th>{{ t('ui.domains.35', lang) }}</th><th>{{ t('ui.domains.36', lang) }}</th></tr></thead>
+    <tbody>
+      {% for r in redirects %}
+      <tr>
+        <td>{{ r.domain }}</td><td dir="ltr">{{ r.source_path }}</td><td dir="ltr">{{ r.target_url }}</td><td>{{ r.code }}</td>
+        <td><form method="post" action="/domains/redirects/{{ r.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-mini">{{ t('ui.domains.37', lang) }}</button></form></td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="muted">{{ t('ui.domains.38', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🔗 {{ t('ui.domains.39', lang) }}</h3>
+  <form method="post" action="/domains/pointers/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.domains.40', lang) }}</span>
+      <select name="domain_id">{% for d in domains %}<option value="{{ d.id }}">{{ d.domain }}</option>{% endfor %}</select>
+    </label>
+    <label><span>{{ t('ui.domains.41', lang) }}</span><input type="text" name="alias_domain" required placeholder="alias.com" dir="ltr"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.domains.42', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.domains.43', lang) }}</th><th>{{ t('ui.domains.44', lang) }}</th><th>{{ t('ui.domains.45', lang) }}</th></tr></thead>
+    <tbody>
+      {% for p in pointers %}
+      <tr>
+        <td>{{ p.alias_domain }}</td><td>{{ p.domain }}</td>
+        <td><form method="post" action="/domains/pointers/{{ p.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-mini">{{ t('ui.domains.46', lang) }}</button></form></td>
+      </tr>
+      {% else %}<tr><td colspan="3" class="muted">{{ t('ui.domains.47', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🔐 {{ t('ui.domains.48', lang) }}</h3>
+  <form method="post" action="/domains/protected-dirs/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.domains.49', lang) }}</span><select name="domain">{% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}</select></label>
+    <label><span>{{ t('ui.domains.50', lang) }}</span><input type="text" name="rel_path" value="/private" dir="ltr" required></label>
+    <label><span>{{ t('ui.domains.51', lang) }}</span><input type="text" name="auth_user" required dir="ltr" placeholder="webuser"></label>
+    <label><span>{{ t('ui.domains.52', lang) }}</span><input type="password" name="auth_pass" required minlength="6"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.domains.53', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.domains.54', lang) }}</th><th>{{ t('ui.domains.55', lang) }}</th><th>{{ t('ui.domains.56', lang) }}</th><th>{{ t('ui.domains.57', lang) }}</th></tr></thead>
+    <tbody>
+      {% for pd in protected_dirs %}
+      <tr><td dir="ltr">{{ pd.domain }}</td><td dir="ltr">{{ pd.rel_path }}</td><td>{{ pd.auth_user }}</td><td><form method="post" action="/domains/protected-dirs/{{ pd.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-mini">{{ t('ui.domains.58', lang) }}</button></form></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">{{ t('ui.domains.59', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🛡️ {{ t('ui.domains.60', lang) }}</h3>
+  <form method="post" action="/domains/hotlink/save" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.domains.61', lang) }}</span><select name="domain">{% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}</select></label>
+    <label><span>{{ t('ui.domains.62', lang) }}</span><select name="enabled"><option value="1">{{ t('ui.domains.63', lang) }}</option><option value="0">{{ t('ui.domains.64', lang) }}</option></select></label>
+    <label><span>{{ t('ui.domains.65', lang) }}</span><input type="text" name="extensions" value="jpg,jpeg,png,gif,svg" dir="ltr"></label>
+    <label><span>{{ t('ui.domains.66', lang) }}</span><input type="text" name="allowed_hosts" placeholder="example.com, cdn.example.com" dir="ltr"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.domains.67', lang) }}</button></div>
+  </form>
+  {% if hotlinks %}
+  <table class="table">
+    <thead><tr><th>{{ t('ui.domains.68', lang) }}</th><th>{{ t('ui.domains.69', lang) }}</th><th>{{ t('ui.domains.70', lang) }}</th></tr></thead>
+    <tbody>{% for h in hotlinks %}<tr><td dir="ltr">{{ h.domain }}</td><td>{{ ('Enabled' if h.enabled else 'Disabled') if is_en else ('فعال' if h.enabled else 'غیرفعال') }}</td><td dir="ltr">{{ h.extensions }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</div>
+
+<div class="panel-section">
+  <h3>📄 {{ t('ui.domains.71', lang) }}</h3>
+  <form method="post" action="/domains/mime-types/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>MIME Type</span><input type="text" name="mime_type" required placeholder="application/wasm" dir="ltr"></label>
+    <label><span>{{ t('ui.domains.72', lang) }}</span><input type="text" name="extensions" required placeholder=".wasm" dir="ltr"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.domains.73', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>MIME Type</th><th>{{ t('ui.domains.74', lang) }}</th><th>{{ t('ui.domains.75', lang) }}</th></tr></thead>
+    <tbody>
+      {% for m in mime_types %}
+      <tr><td dir="ltr">{{ m.mime_type }}</td><td dir="ltr">{{ m.extensions }}</td><td><form method="post" action="/domains/mime-types/{{ m.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-mini">{{ t('ui.domains.76', lang) }}</button></form></td></tr>
+      {% else %}<tr><td colspan="3" class="muted">{{ t('ui.domains.77', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

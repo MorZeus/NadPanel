@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.files.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🗂️ {{ t('ui.files.2', lang) }}</h2>
+  <span class="muted" dir="ltr">/~{{ principal.username }}{% if dir %}/{{ dir }}{% endif %}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <div class="fm-toolbar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+    {% if dir != 'domains' %}
+    <form method="post" action="/files/newfile" class="inline-form">
+      <input type="hidden" name="dir" value="{{ dir }}">
+      <input type="text" name="filename" placeholder="{{ 'New file (e.g. index.php)' if is_en else 'نام فایل جدید' }}" required>
+      <button type="submit" class="btn btn-mini btn-primary">+ {{ 'File' if is_en else 'فایل' }}</button>
+    </form>
+    <form method="post" action="/files/mkdir" class="inline-form">
+      <input type="hidden" name="dir" value="{{ dir }}">
+      <input type="text" name="new_dir" placeholder="{{ t('ui.files.3', lang) }}" required>
+      <button type="submit" class="btn btn-mini">+ {{ t('ui.files.4', lang) }}</button>
+    </form>
+    <form method="post" action="/files/upload" class="inline-form" enctype="multipart/form-data">
+      <input type="hidden" name="dir" value="{{ dir }}">
+      <input type="file" name="files" multiple required>
+      <button type="submit" class="btn btn-mini">{{ t('ui.files.5', lang) }}</button>
+    </form>
+    {% endif %}
+    <form method="get" action="/files" class="inline-form">
+      <input type="hidden" name="dir" value="{{ dir }}">
+      <input type="text" name="q" value="{{ q | default('') }}" placeholder="{{ t('ui.files.6', lang) }}">
+      <button type="submit" class="btn btn-mini">🔍</button>
+    </form>
+    {% if dir %}
+    <a class="btn btn-mini" href="/files?dir={{ dir.rsplit('/', 1)[0] if '/' in dir else '' }}">⬆ {{ t('ui.files.7', lang) }}</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel-section">
+  <div class="fm-crumbs" dir="ltr" style="margin-bottom:8px;font-size:12.5px;">
+    <a href="/files">~{{ principal.username }}</a>
+    {% set ns = namespace(path='') %}
+    {% for c in crumbs %}
+      {% set ns.path = ns.path + '/' + c %}
+      <span> / </span><a href="/files?dir={{ ns.path.lstrip('/') }}">{{ c }}</a>
+    {% endfor %}
+  </div>
+
+  <form method="post" action="/files/bulk" id="fm-bulk-form">
+    <input type="hidden" name="dir" value="{{ dir }}">
+    {% if dir != 'domains' %}
+    <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;">
+      <button type="submit" name="action" value="zip" class="btn btn-mini">{{ 'Zip Selected' if is_en else 'فشرده‌سازی انتخاب‌شده‌ها' }}</button>
+      <button type="submit" name="action" value="delete" class="btn btn-mini btn-danger" onclick="return confirm('Delete selected items?');">{{ 'Delete Selected' if is_en else 'حذف انتخاب‌شده‌ها' }}</button>
+    </div>
+    {% endif %}
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:28px;"><input type="checkbox" id="fm-select-all"></th>
+          <th>{{ t('ui.files.8', lang) }}</th>
+          <th style="width:90px;">{{ t('ui.files.9', lang) }}</th>
+          <th style="width:70px;">{{ 'Perms' if is_en else 'دسترسی' }}</th>
+          <th style="width:130px;">{{ 'Modified' if is_en else 'تغییر' }}</th>
+          <th>{{ t('ui.files.10', lang) }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        {% set rel = (dir ~ '/' ~ e.name) if dir else e.name %}
+        {% set is_virtual = (rel == 'domains' or dir == 'domains') %}
+        <tr>
+          <td>{% if not is_virtual %}<input type="checkbox" name="paths" value="{{ rel }}" class="fm-row-cb">{% endif %}</td>
+          <td dir="ltr">
+            {% if e.is_dir %}
+              📁 <a href="/files?dir={{ rel }}"><strong>{{ e.name }}</strong></a>
+            {% elif is_image(rel) %}
+              🖼️ <a href="/files/raw?path={{ rel }}" target="_blank">{{ e.name }}</a>
+            {% elif is_text(rel) %}
+              📝 <a href="/files/edit?path={{ rel }}">{{ e.name }}</a>
+            {% else %}
+              📄 {{ e.name }}
+            {% endif %}
+          </td>
+          <td>{{ '—' if e.is_dir else human_size(e.size) }}</td>
+          <td><code style="font-size:11.5px;">{{ e.mode }}</code></td>
+          <td style="font-size:11.5px;" class="muted">{{ fmt_time(e.modified) }}</td>
+          <td class="actions-cell">
+            {% if not is_virtual %}
+              {% if not e.is_dir and is_text(rel) %}
+              <a class="btn btn-mini btn-primary" href="/files/edit?path={{ rel }}">{{ 'Edit' if is_en else 'ویرایش' }}</a>
+              {% endif %}
+              {% if not e.is_dir %}
+              <a class="btn btn-mini" href="/files/download?path={{ rel }}">{{ t('ui.files.11', lang) }}</a>
+              {% endif %}
+              <button type="button" class="btn btn-mini" onclick="fmAction('compress','{{ rel }}')">Zip</button>
+              {% if not e.is_dir and e.name.endswith('.zip') %}
+              <button type="button" class="btn btn-mini" onclick="fmAction('extract','{{ rel }}')">Extract</button>
+              {% endif %}
+              <button type="button" class="btn btn-mini" onclick="fmPrompt('rename','{{ rel }}','{{ e.name }}')">{{ t('ui.files.13', lang) }}</button>
+              <button type="button" class="btn btn-mini" onclick="fmPrompt('copy','{{ rel }}','{{ e.name }}.bak')">{{ 'Copy' if is_en else 'کپی' }}</button>
+              <button type="button" class="btn btn-mini" onclick="fmPrompt('chmod','{{ rel }}','{{ e.mode }}')">Chmod</button>
+              <button type="button" class="btn btn-mini btn-danger" onclick="fmDelete('{{ rel }}','{{ e.name }}')">{{ t('ui.files.14', lang) }}</button>
+            {% else %}
+              <span class="muted" style="font-size:11.5px;">{{ 'Webroot' if is_en else 'ریشه دامنه' }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">{{ t('ui.files.15', lang) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
+</div>
+
+<form method="post" id="fm-op-form" style="display:none;">
+  <input type="hidden" name="dir" value="{{ dir }}">
+  <input type="hidden" name="path" id="fm-op-path">
+  <input type="hidden" name="src" id="fm-op-src">
+  <input type="hidden" name="dst" id="fm-op-dst">
+  <input type="hidden" name="mode" id="fm-op-mode">
+</form>
+
+<script>
+  document.getElementById('fm-select-all')?.addEventListener('change', function(ev) {
+    document.querySelectorAll('.fm-row-cb').forEach(function(cb){ cb.checked = ev.target.checked; });
+  });
+  function fmAction(op, path) {
+    var f = document.getElementById('fm-op-form');
+    f.action = '/files/' + op;
+    document.getElementById('fm-op-path').value = path;
+    f.submit();
+  }
+  function fmDelete(path, name) {
+    if (!confirm('Delete "' + name + '"?')) return;
+    fmAction('delete', path);
+  }
+  function fmPrompt(op, path, defVal) {
+    var label = op === 'chmod' ? 'New permissions (e.g. 0644 or 0755):' : (op === 'copy' ? 'Copy to:' : 'Rename to:');
+    var val = prompt(label, defVal);
+    if (!val) return;
+    var f = document.getElementById('fm-op-form');
+    f.action = '/files/' + op;
+    document.getElementById('fm-op-path').value = path;
+    document.getElementById('fm-op-src').value = path;
+    document.getElementById('fm-op-dst').value = val;
+    document.getElementById('fm-op-mode').value = val;
+    f.submit();
+  }
+</script>
+{% endblock %}

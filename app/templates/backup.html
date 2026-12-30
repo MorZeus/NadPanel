@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('backup.title', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ t('backup.title', lang) }}</h2>
+  <span class="muted">{{ t('ui.backup.1', lang) }} {{ backups | length }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>📦 {{ 'Full Account Backup (Web + MySQL + Mail + DNS)' if is_en else 'بکاپ کامل اکانت (فایل‌ها + دیتابیس + ایمیل + DNS)' }}</h3>
+  <form method="post" action="/backup/full" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <span class="muted" style="font-size:12.5px;">{{ 'Creates a single portable .tar.gz archive of your entire hosting account.' if is_en else 'ساخت یک فایل فشرده .tar.gz قابل انتقال از کل اکانت میزبانی شما.' }}</span>
+    <button type="submit" class="btn btn-primary">{{ 'Create Full Backup (.tar.gz)' if is_en else 'ساخت بکاپ کامل (.tar.gz)' }}</button>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>➕ {{ t('backup.create_title', lang) }}</h3>
+  <form method="post" action="/backup/create" class="form-grid">
+    <label><span>{{ t('ui.backup.2', lang) }}</span>
+      <select name="kind" required>
+        <option value="database">{{ t('ui.backup.3', lang) }}</option>
+        <option value="webroot">{{ t('ui.backup.4', lang) }}</option>
+      </select></label>
+    <label><span>{{ t('ui.backup.5', lang) }}</span>
+      <select name="target" required>
+        <optgroup label="{{ t('ui.backup.6', lang) }}">
+          {% for d in databases %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}
+        </optgroup>
+        <optgroup label="{{ t('ui.backup.7', lang) }}">
+          {% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}
+        </optgroup>
+      </select></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('backup.create_btn', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>⏰ {{ t('backup.schedule_title', lang) }}</h3>
+  <form method="post" action="/backup/schedules/create" class="form-grid">
+    <label><span>{{ t('ui.backup.8', lang) }}</span>
+      <select name="kind" required>
+        <option value="database">{{ t('ui.backup.9', lang) }}</option>
+        <option value="webroot">{{ t('ui.backup.10', lang) }}</option>
+      </select></label>
+    <label><span>{{ t('ui.backup.11', lang) }}</span>
+      <select name="target" required>
+        <optgroup label="{{ t('ui.backup.12', lang) }}">
+          {% for d in databases %}<option value="{{ d.name }}">{{ d.name }}</option>{% endfor %}
+        </optgroup>
+        <optgroup label="{{ t('ui.backup.13', lang) }}">
+          {% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}
+        </optgroup>
+      </select></label>
+    <label><span>{{ t('ui.backup.14', lang) }}</span>
+      <input type="number" name="interval_min" value="60" min="1" required></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.backup.15', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.backup.16', lang) }}</th><th>{{ t('ui.backup.17', lang) }}</th><th>{{ t('ui.backup.18', lang) }}</th><th>{{ t('ui.backup.19', lang) }}</th><th>{{ t('ui.backup.20', lang) }}</th></tr></thead>
+    <tbody>
+      {% for s in schedules %}
+      <tr>
+        <td>{{ s.id }}</td>
+        <td>{{ ('Database' if s.kind == 'database' else 'Webroot') if is_en else ('دیتابیس' if s.kind == 'database' else 'وب‌روت') }}</td>
+        <td><strong dir="ltr">{{ s.target }}</strong></td>
+        <td>{{ s.interval_min }} {{ t('ui.backup.21', lang) }}</td>
+        <td>
+          {% if s.enabled %}<span class="badge badge-ok">{{ t('ui.backup.22', lang) }}</span>
+          {% else %}<span class="badge badge-warn">{{ t('ui.backup.23', lang) }}</span>{% endif %}
+        </td>
+        <td class="actions-cell">
+          <form method="post" action="/backup/schedules/{{ s.id }}/toggle" class="inline-form">
+            <input type="hidden" name="enabled" value="{{ 0 if s.enabled else 1 }}">
+            <button type="submit" class="btn btn-mini">{{ ('Disable' if s.enabled else 'Enable') if is_en else ('توقف' if s.enabled else 'فعال') }}</button>
+          </form>
+          <form method="post" action="/backup/schedules/{{ s.id }}/delete" class="inline-form" onsubmit="return confirm('Delete schedule?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.backup.24', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.backup.25', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🗄️ {{ t('backup.list_title', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.backup.26', lang) }}</th><th>{{ t('ui.backup.27', lang) }}</th><th>{{ t('ui.backup.28', lang) }}</th><th>{{ t('ui.backup.29', lang) }}</th><th>{{ t('ui.backup.30', lang) }}</th></tr></thead>
+    <tbody>
+      {% for b in backups %}
+      <tr>
+        <td>{{ b.id }}</td>
+        <td>{{ ('Database' if b.kind == 'database' else 'Webroot') if is_en else ('دیتابیس' if b.kind == 'database' else 'وب‌روت') }}</td>
+        <td><strong dir="ltr">{{ b.target }}</strong></td>
+        <td class="muted">{{ b.size }} {{ t('ui.backup.31', lang) }}</td>
+        <td class="muted">{{ b.created_at | round(0) | int }}</td>
+        <td class="actions-cell">
+          <a class="btn btn-mini" href="/backup/{{ b.id }}/download">{{ t('backup.download', lang) }}</a>
+          <form method="post" action="/backup/{{ b.id }}/restore" class="inline-form" onsubmit="return confirm('Restore {{ b.target }}?');">
+            <button type="submit" class="btn btn-mini btn-primary">{{ t('backup.restore', lang) }}</button>
+          </form>
+          <form method="post" action="/backup/{{ b.id }}/delete" class="inline-form" onsubmit="return confirm('Delete backup {{ b.target }}?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.backup.32', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('backup.empty', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.reseller_users.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ t('ui.reseller_users.2', lang) }}</h2>
+  <span class="muted">{{ t('ui.reseller_users.3', lang) }} {{ managed | length }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+{% if principal.is_reseller %}
+<div class="panel-section">
+  <h3>➕ {{ t('ui.reseller_users.4', lang) }}</h3>
+  <form method="post" action="/reseller/users/create" class="form-grid">
+    <label><span>{{ t('ui.reseller_users.5', lang) }}</span>
+      <input type="text" name="username" required pattern="[a-z_][a-z0-9_-]{0,31}"></label>
+    <label><span>{{ t('ui.reseller_users.6', lang) }}</span>
+      <input type="password" name="password" required minlength="8"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.reseller_users.7', lang) }}</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>👥 {{ t('ui.reseller_users.8', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.reseller_users.9', lang) }}</th><th>{{ t('ui.reseller_users.10', lang) }}</th><th>{{ t('ui.reseller_users.11', lang) }}</th><th>{{ t('ui.reseller_users.12', lang) }}</th></tr></thead>
+    <tbody>
+      {% for u in managed %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td><strong>{{ u.username }}</strong></td>
+        <td>{% if u.active %}<span class="badge badge-ok">{{ t('ui.reseller_users.13', lang) }}</span>{% else %}<span class="badge badge-warn">{{ t('ui.reseller_users.14', lang) }}</span>{% endif %}</td>
+        <td class="muted" dir="ltr">{{ u.assigned_ip or '—' }}</td>
+        <td class="actions-cell">
+          <form method="post" action="/reseller/users/{{ u.id }}/active" class="inline-form">
+            <input type="hidden" name="active" value="{{ 0 if u.active else 1 }}">
+            <button type="submit" class="btn btn-mini">{{ ('Suspend' if u.active else 'Unsuspend') if is_en else ('تعلیق' if u.active else 'رفع تعلیق') }}</button>
+          </form>
+          <form method="post" action="/reseller/users/{{ u.id }}/password" class="inline-form">
+            <input type="password" name="password" placeholder="{{ t('ui.reseller_users.15', lang) }}" minlength="8" required>
+            <button type="submit" class="btn btn-mini">{{ t('ui.reseller_users.16', lang) }}</button>
+          </form>
+          <form method="post" action="/reseller/users/{{ u.id }}/impersonate" class="inline-form">
+            <button type="submit" class="btn btn-mini">{{ t('ui.reseller_users.17', lang) }}</button>
+          </form>
+          <form method="post" action="/reseller/users/{{ u.id }}/delete" class="inline-form" onsubmit="return confirm('Delete {{ u.username }}?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.reseller_users.18', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">{{ t('ui.reseller_users.19', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

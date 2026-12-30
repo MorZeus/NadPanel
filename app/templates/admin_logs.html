@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_logs.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📄 {{ t('ui.admin_logs.2', lang) }}</h2>
+</div>
+
+<div class="panel-section">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    {% for k in log_keys %}
+      <a class="btn {{ 'btn-primary' if k == log_key else 'btn-ghost' }} btn-sm" href="/admin/logs?log_key={{ k }}&lines={{ lines }}">{{ k }}</a>
+    {% endfor %}
+  </div>
+  <pre style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:6px;overflow:auto;max-height:520px;direction:ltr;font-size:12px;">{{ content }}</pre>
+</div>
+{% endblock %}

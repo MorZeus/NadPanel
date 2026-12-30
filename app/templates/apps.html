@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.apps.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🚀 {{ t('ui.apps.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+{% if domains %}
+<div class="panel-section">
+  <h3>⚡ {{ t('ui.apps.3', lang) }}</h3>
+  <form method="post" action="/apps/install-wordpress" class="form-grid">
+    <label><span>{{ t('ui.apps.4', lang) }}</span>
+      <select name="domain">{% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}</select>
+    </label>
+    <label><span>{{ t('ui.apps.5', lang) }}</span><input type="text" name="site_title" value="My WordPress Site" required></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.apps.6', lang) }}</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>📦 {{ t('ui.apps.7', lang) }}</h3>
+  <form method="post" action="/apps/create" class="form-grid">
+    <label><span>{{ t('ui.apps.8', lang) }}</span><input type="text" name="name" required placeholder="my-api" dir="ltr"></label>
+    <label><span>Runtime</span>
+      <select name="runtime">
+        <option value="node">Node.js</option>
+        <option value="python">Python (FastAPI/Django)</option>
+        <option value="go">Go</option>
+        <option value="static">Static / SPA</option>
+      </select>
+    </label>
+    <label><span>{{ t('ui.apps.9', lang) }}</span>
+      <select name="domain">
+        <option value="">—</option>
+        {% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><span>{{ t('ui.apps.10', lang) }}</span><input type="number" name="port" value="3000" min="1024" max="65535"></label>
+    <label><span>{{ t('ui.apps.11', lang) }}</span><input type="text" name="repo_url" placeholder="https://github.com/user/repo.git" dir="ltr"></label>
+    <label><span>Branch</span><input type="text" name="branch" value="main" dir="ltr"></label>
+    <label style="grid-column:1/-1;"><span>{{ t('ui.apps.12', lang) }}</span><input type="text" name="start_cmd" placeholder="npm start / uvicorn main:app" dir="ltr"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.apps.13', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>🖥️ {{ t('ui.apps.14', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.apps.15', lang) }}</th><th>Runtime</th><th>{{ t('ui.apps.16', lang) }}</th><th>{{ t('ui.apps.17', lang) }}</th><th>{{ t('ui.apps.18', lang) }}</th><th>{{ t('ui.apps.19', lang) }}</th></tr></thead>
+    <tbody>
+      {% for a in apps %}
+      <tr>
+        <td><strong>{{ a.name }}</strong></td>
+        <td><span class="badge">{{ a.runtime }}</span></td>
+        <td dir="ltr">{{ a.domain or '—' }}</td>
+        <td>{{ a.port }}</td>
+        <td>{{ a.status }}</td>
+        <td>
+          <form method="post" action="/apps/{{ a.id }}/deploy" style="display:inline;">
+            <button type="submit" class="btn btn-primary btn-mini">Deploy / Start</button>
+          </form>
+          <form method="post" action="/apps/{{ a.id }}/stop" style="display:inline;">
+            <button type="submit" class="btn btn-ghost btn-mini">Stop</button>
+          </form>
+          <form method="post" action="/apps/{{ a.id }}/delete" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-mini">{{ t('ui.apps.20', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.apps.21', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

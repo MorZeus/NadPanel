@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_tools.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🧰 {{ t('ui.admin_tools.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>💻 {{ t('ui.admin_tools.3', lang) }}</h3>
+  <table class="table">
+    <tr><th>Hostname</th><td><code>{{ sys_info.hostname }}</code></td><th>{{ t('ui.admin_tools.4', lang) }}</th><td>{{ sys_info.os }}</td></tr>
+    <tr><th>Kernel</th><td><code>{{ sys_info.kernel }}</code></td><th>Uptime</th><td>{{ sys_info.uptime }}</td></tr>
+    <tr><th>CPU / Load</th><td>{{ sys_info.cpu_cores }} {{ t('ui.admin_tools.5', lang) }} ({{ sys_info.load_avg }})</td><th>RAM</th><td>{{ sys_info.ram_used_mb }} / {{ sys_info.ram_total_mb }} MB</td></tr>
+    <tr><th>Disk (/)</th><td colspan="3">{{ sys_info.disk_used_gb }} / {{ sys_info.disk_total_gb }} GB</td></tr>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>📊 {{ t('ui.admin_tools.6', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>PID</th><th>{{ t('ui.admin_tools.7', lang) }}</th><th>CPU%</th><th>MEM%</th><th>{{ t('ui.admin_tools.8', lang) }}</th><th>{{ t('ui.admin_tools.9', lang) }}</th></tr></thead>
+    <tbody>
+      {% for p in procs %}
+      <tr>
+        <td>{{ p.pid }}</td>
+        <td>{{ p.user }}</td>
+        <td>{{ p.cpu }}</td>
+        <td>{{ p.mem }}</td>
+        <td><code>{{ p.command }}</code></td>
+        <td>
+          {% if p.pid > 1 %}
+          <form method="post" action="/admin/tools/process/{{ p.pid }}/kill" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-sm">Kill</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>📝 {{ t('ui.admin_tools.10', lang) }}</h3>
+  <div style="margin-bottom:8px;">
+    {% for k in cfg_keys %}
+      <a class="btn {{ 'btn-primary' if k == cfg_key else 'btn-ghost' }} btn-sm" href="/admin/tools?cfg_key={{ k }}">{{ k }}</a>
+    {% endfor %}
+  </div>
+  <form method="post" action="/admin/tools/config/save">
+    <input type="hidden" name="cfg_key" value="{{ cfg_key }}">
+    <textarea name="content" rows="10" style="width:100%;font-family:monospace;direction:ltr;">{{ cfg_content }}</textarea>
+    <div class="form-actions" style="margin-top:8px;">
+      <button type="submit" class="btn btn-primary">{{ t('ui.admin_tools.11', lang) }} {{ cfg_key }} {{ t('ui.admin_tools.12', lang) }}</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>🔀 {{ t('ui.admin_tools.13', lang) }}</h3>
+  <form method="post" action="/admin/tools/move-user" class="form-grid">
+    <label><span>{{ t('ui.admin_tools.14', lang) }}</span>
+      <select name="user_id" required>
+        {% for u in users %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><span>{{ t('ui.admin_tools.15', lang) }}</span>
+      <select name="reseller_id">
+        <option value="0">{{ t('ui.admin_tools.16', lang) }}</option>
+        {% for r in resellers %}<option value="{{ r.id }}">{{ r.username }} ({{ r.id }})</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_tools.17', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>⏰ {{ t('ui.admin_tools.18', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.admin_tools.19', lang) }}</th><th>{{ t('ui.admin_tools.20', lang) }}</th><th>{{ t('ui.admin_tools.21', lang) }}</th><th>{{ t('ui.admin_tools.22', lang) }}</th><th>{{ t('ui.admin_tools.23', lang) }}</th></tr></thead>
+    <tbody>
+      {% for c in all_crons %}
+      <tr>
+        <td><strong>{{ c.username }}</strong></td>
+        <td>{{ c.name or '—' }}</td>
+        <td><code style="direction:ltr;">{{ c.schedule }}</code></td>
+        <td><code style="direction:ltr;">{{ c.command }}</code></td>
+        <td>{{ ('Active' if c.enabled else 'Inactive') if is_en else ('فعال' if c.enabled else 'غیرفعال') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">{{ t('ui.admin_tools.24', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>⚙️ {{ t('ui.admin_tools.25', lang) }}</h3>
+  <form method="post" action="/admin/tools/settings/save" class="form-grid">
+    <label><span>{{ t('ui.admin_tools.26', lang) }}</span><input type="text" name="panel_title" value="{{ settings.get('panel_title', 'NadPanel') }}"></label>
+    <label><span>{{ t('ui.admin_tools.27', lang) }}</span><input type="email" name="admin_email" value="{{ settings.get('admin_email', '') }}"></label>
+    <label><span>{{ t('ui.admin_tools.28', lang) }}</span>
+      <select name="enforce_2fa_admins">
+        <option value="0" {% if settings.get('enforce_2fa_admins', '0') == '0' %}selected{% endif %}>{{ t('ui.admin_tools.29', lang) }}</option>
+        <option value="1" {% if settings.get('enforce_2fa_admins') == '1' %}selected{% endif %}>{{ t('ui.admin_tools.30', lang) }}</option>
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_tools.31', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>💾 {{ t('ui.admin_tools.32', lang) }}</h3>
+  <form method="post" action="/admin/tools/system-backup">
+    <button type="submit" class="btn btn-primary">{{ t('ui.admin_tools.33', lang) }}</button>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>💻 {{ t('ui.admin_tools.34', lang) }}</h3>
+  <form method="post" action="/admin/tools/console" class="form-grid">
+    <label style="grid-column:1/-1;"><span>{{ t('ui.admin_tools.35', lang) }}</span><input type="text" name="command" required dir="ltr" placeholder="uptime"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_tools.36', lang) }}</button></div>
+  </form>
+</div>
+{% endblock %}

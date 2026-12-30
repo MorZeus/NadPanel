@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.mail.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📧 {{ t('ui.mail.2', lang) }}</h2>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="muted">{{ t('ui.mail.3', lang) }} {{ mailboxes | length }}</span>
+    <a class="btn btn-primary btn-mini" href="/mail/webmail">📬 {{ 'Open Webmail' if is_en else 'ورود به وب‌میل' }}</a>
+  </div>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>➕ {{ t('ui.mail.4', lang) }}</h3>
+  <form method="post" action="/mail/create" class="form-grid">
+    <label><span>{{ t('ui.mail.5', lang) }}</span>
+      <input type="email" name="address" required placeholder="user@example.com"></label>
+    <label><span>{{ t('ui.mail.6', lang) }}</span>
+      <input type="password" name="password" placeholder="{{ t('ui.mail.7', lang) }}"></label>
+    <label><span>{{ t('ui.mail.8', lang) }}</span>
+      <input type="number" name="quota_mb" value="0" min="0"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.9', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>📧 {{ t('ui.mail.10', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.mail.11', lang) }}</th><th>{{ t('ui.mail.12', lang) }}</th><th>{{ t('ui.mail.13', lang) }}</th></tr></thead>
+    <tbody>
+      {% for m in mailboxes %}
+      <tr>
+        <td>{{ m.id }}</td>
+        <td><strong dir="ltr">{{ m.address }}</strong></td>
+        <td class="muted">{{ m.quota_mb or ('Unlimited' if is_en else 'نامحدود') }} MB</td>
+        <td class="actions-cell">
+          <form method="post" action="/mail/{{ m.id }}/delete" class="inline-form" onsubmit="return confirm('Delete {{ m.address }}?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.mail.14', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">{{ t('ui.mail.15', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>↪️ {{ t('ui.mail.16', lang) }}</h3>
+  <form method="post" action="/mail/forwarders/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.mail.17', lang) }}</span><input type="email" name="source_address" required placeholder="info@example.com" dir="ltr"></label>
+    <label><span>{{ t('ui.mail.18', lang) }}</span><input type="email" name="destination_address" required placeholder="dest@gmail.com" dir="ltr"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.19', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.mail.20', lang) }}</th><th>{{ t('ui.mail.21', lang) }}</th><th>{{ t('ui.mail.22', lang) }}</th></tr></thead>
+    <tbody>
+      {% for f in forwarders %}
+      <tr>
+        <td dir="ltr">{{ f.source_address }}</td>
+        <td dir="ltr">{{ f.destination_address }}</td>
+        <td><form method="post" action="/mail/forwarders/{{ f.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-mini btn-danger">{{ t('ui.mail.23', lang) }}</button></form></td>
+      </tr>
+      {% else %}<tr><td colspan="3" class="muted">{{ t('ui.mail.24', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🤖 {{ t('ui.mail.25', lang) }}</h3>
+  <form method="post" action="/mail/autoresponders/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.mail.26', lang) }}</span><input type="email" name="address" required placeholder="support@example.com" dir="ltr"></label>
+    <label><span>{{ t('ui.mail.27', lang) }}</span><input type="text" name="subject" required placeholder="Auto Reply"></label>
+    <label style="grid-column:1/-1;"><span>{{ t('ui.mail.28', lang) }}</span><textarea name="body" rows="2" required></textarea></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.29', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.mail.30', lang) }}</th><th>{{ t('ui.mail.31', lang) }}</th><th>{{ t('ui.mail.32', lang) }}</th></tr></thead>
+    <tbody>
+      {% for a in autoresponders %}
+      <tr>
+        <td dir="ltr">{{ a.address }}</td><td>{{ a.subject }}</td>
+        <td><form method="post" action="/mail/autoresponders/{{ a.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-mini btn-danger">{{ t('ui.mail.33', lang) }}</button></form></td>
+      </tr>
+      {% else %}<tr><td colspan="3" class="muted">{{ t('ui.mail.34', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if domains %}
+<div class="panel-section">
+  <h3>🛡️ {{ t('ui.mail.35', lang) }} &amp; DKIM</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+    <form method="post" action="/mail/dns-auth/apply" class="form-grid" style="flex:1;">
+      <label><span>{{ t('ui.mail.36', lang) }}</span>
+        <select name="domain">{% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}</select>
+      </label>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.37', lang) }}</button></div>
+    </form>
+    <form method="post" action="/mail/dkim/generate" class="form-grid" style="flex:1;">
+      <label><span>{{ t('ui.mail.36', lang) }} (2048-bit DKIM)</span>
+        <select name="domain">{% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}</select>
+      </label>
+      <div class="form-actions"><button type="submit" class="btn">{{ 'Generate DKIM & Add DNS' if is_en else 'تولید کلید DKIM و ثبت DNS' }}</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="panel-section">
+  <h3>📥 {{ t('ui.mail.38', lang) }}</h3>
+  <form method="post" action="/mail/catchall/save" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.mail.39', lang) }}</span><select name="domain">{% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}</select></label>
+    <label><span>{{ t('ui.mail.40', lang) }}</span><select name="mode"><option value="fail">Fail</option><option value="ignore">Ignore</option><option value="forward">{{ t('ui.mail.41', lang) }}</option></select></label>
+    <label><span>{{ t('ui.mail.42', lang) }}</span><input type="email" name="target_email" dir="ltr" placeholder="catch@example.com"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.43', lang) }}</button></div>
+  </form>
+  {% if catchalls %}
+  <table class="table">
+    <thead><tr><th>{{ t('ui.mail.44', lang) }}</th><th>{{ t('ui.mail.45', lang) }}</th><th>{{ t('ui.mail.46', lang) }}</th></tr></thead>
+    <tbody>{% for c in catchalls %}<tr><td dir="ltr">{{ c.domain }}</td><td>{{ c.mode }}</td><td dir="ltr">{{ c.target_email or '—' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</div>
+
+<div class="panel-section">
+  <h3>📨 {{ t('ui.mail.47', lang) }}</h3>
+  <form method="post" action="/mail/mx/apply" class="form-grid">
+    <label><span>{{ t('ui.mail.48', lang) }}</span><select name="domain">{% for d in domains %}<option value="{{ d.domain }}">{{ d.domain }}</option>{% endfor %}</select></label>
+    <label><span>{{ t('ui.mail.49', lang) }}</span>
+      <select name="template">
+        <option value="local">Local Default</option>
+        <option value="google">Google Workspace</option>
+        <option value="microsoft">Microsoft 365</option>
+        <option value="zoho">Zoho Mail</option>
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.50', lang) }}</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>🏖️ {{ t('ui.mail.51', lang) }}</h3>
+  <form method="post" action="/mail/vacations/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.mail.52', lang) }}</span><input type="email" name="address" required dir="ltr" placeholder="user@example.com"></label>
+    <label><span>{{ t('ui.mail.53', lang) }}</span><input type="text" name="subject" required placeholder="On Vacation"></label>
+    <label><span>{{ t('ui.mail.54', lang) }}</span><input type="text" name="start_date" placeholder="2026-12-29" dir="ltr"></label>
+    <label><span>{{ t('ui.mail.55', lang) }}</span><input type="text" name="end_date" placeholder="2027-01-05" dir="ltr"></label>
+    <label style="grid-column:1/-1;"><span>{{ t('ui.mail.56', lang) }}</span><textarea name="body" rows="2" required></textarea></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.57', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.mail.58', lang) }}</th><th>{{ t('ui.mail.59', lang) }}</th><th>{{ t('ui.mail.60', lang) }}</th><th>{{ t('ui.mail.61', lang) }}</th></tr></thead>
+    <tbody>
+      {% for v in vacations %}
+      <tr><td dir="ltr">{{ v.address }}</td><td>{{ v.subject }}</td><td dir="ltr">{{ v.start_date }} ~ {{ v.end_date }}</td><td><form method="post" action="/mail/vacations/{{ v.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-mini btn-danger">{{ t('ui.mail.62', lang) }}</button></form></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">{{ t('ui.mail.63', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🚫 {{ t('ui.mail.64', lang) }}</h3>
+  <form method="post" action="/mail/spam/create" class="form-grid" style="margin-bottom:10px;">
+    <label><span>{{ t('ui.mail.65', lang) }}</span><select name="filter_type"><option value="email">{{ t('ui.mail.66', lang) }}</option><option value="domain">{{ t('ui.mail.67', lang) }}</option><option value="word">{{ t('ui.mail.68', lang) }}</option><option value="size_kb">{{ t('ui.mail.69', lang) }}</option></select></label>
+    <label><span>{{ t('ui.mail.70', lang) }}</span><input type="text" name="value" required dir="ltr" placeholder="spam@bad.com"></label>
+    <label><span>{{ t('ui.mail.71', lang) }}</span><select name="action"><option value="spambox">{{ t('ui.mail.72', lang) }}</option><option value="drop">{{ t('ui.mail.73', lang) }}</option></select></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.mail.74', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.mail.75', lang) }}</th><th>{{ t('ui.mail.76', lang) }}</th><th>{{ t('ui.mail.77', lang) }}</th><th>{{ t('ui.mail.78', lang) }}</th></tr></thead>
+    <tbody>
+      {% for s in spam_filters %}
+      <tr><td>{{ s.filter_type }}</td><td dir="ltr">{{ s.value }}</td><td>{{ s.action }}</td><td><form method="post" action="/mail/spam/{{ s.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-mini btn-danger">{{ t('ui.mail.79', lang) }}</button></form></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">{{ t('ui.mail.80', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if principal.is_admin %}
+<div class="panel-section">
+  <h3>📬 {{ t('ui.mail.81', lang) }}</h3>
+  <form method="post" action="/mail/queue/flush" style="margin-bottom:10px;">
+    <button type="submit" class="btn btn-ghost">{{ t('ui.mail.82', lang) }}</button>
+  </form>
+  <table class="table">
+    <thead><tr><th>ID</th><th>{{ t('ui.mail.83', lang) }}</th><th>{{ t('ui.mail.84', lang) }}</th><th>{{ t('ui.mail.85', lang) }}</th></tr></thead>
+    <tbody>
+      {% for q in queue %}
+      <tr><td><code>{{ q.id }}</code></td><td>{{ q.age }}</td><td>{{ q.size }}</td><td dir="ltr">{{ q.sender }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">{{ t('ui.mail.86', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

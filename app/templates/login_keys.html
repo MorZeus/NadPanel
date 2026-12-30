@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.login_keys.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🗝️ {{ t('ui.login_keys.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+{% if new_key %}
+<div class="panel-section">
+  <h3>🔐 {{ t('ui.login_keys.3', lang) }}</h3>
+  <code style="display:block;padding:10px;direction:ltr;word-break:break-all;">{{ new_key }}</code>
+</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>{{ t('ui.login_keys.4', lang) }}</h3>
+  <form method="post" action="/login-keys/create" class="form-grid">
+    <label><span>{{ t('ui.login_keys.5', lang) }}</span><input type="text" name="key_name" required dir="ltr" placeholder="deploy-key"></label>
+    <label><span>{{ t('ui.login_keys.6', lang) }}</span>
+      <select name="allow_cmds">
+        <option value="ALL">ALL</option>
+        <option value="ALL_USER">ALL_USER</option>
+        <option value="DNS_ONLY">DNS_ONLY</option>
+        <option value="BACKUP_ONLY">BACKUP_ONLY</option>
+      </select>
+    </label>
+    <label><span>{{ t('ui.login_keys.7', lang) }}</span><input type="number" name="ttl_days" value="30" min="0" max="3650"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.login_keys.8', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>{{ t('ui.login_keys.9', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.login_keys.10', lang) }}</th><th>{{ t('ui.login_keys.11', lang) }}</th><th>{{ t('ui.login_keys.12', lang) }}</th></tr></thead>
+    <tbody>
+      {% for k in keys %}
+      <tr>
+        <td dir="ltr"><strong>{{ k.key_name }}</strong></td>
+        <td><code>{{ k.allow_cmds }}</code></td>
+        <td><form method="post" action="/login-keys/{{ k.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-sm">{{ t('ui.login_keys.13', lang) }}</button></form></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">{{ t('ui.login_keys.14', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

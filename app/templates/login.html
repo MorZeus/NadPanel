@@ -1,0 +1,80 @@
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+<!DOCTYPE html>
+<html lang="{{ t('ui.login.1', lang) }}" dir="{{ t('ui.login.2', lang) }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t('ui.login.3', lang) }} — {{ app_name }}</title>
+  <link rel="stylesheet" href="/static/css/panel.css">
+</head>
+<body class="login-body">
+  <script>try{if(localStorage.getItem('hp_dark')==='1')document.body.classList.add('hp-dark');}catch(e){}</script>
+  <div class="login-card">
+    <div class="login-topbar">
+      <a class="login-lang-pill" href="/lang/{{ t('ui.login.8', lang) }}">{{ t('ui.login.9', lang) }}</a>
+      <button type="button" class="login-theme-btn" id="login-theme-toggle" title="Theme">◐</button>
+    </div>
+
+    <div class="login-header">
+      <div class="login-brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <h1>{{ app_name }}</h1>
+      <p class="muted">{{ t('ui.login.4', lang) }}</p>
+    </div>
+
+    {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" class="login-form" autocomplete="on">
+      <input type="text" name="hp_website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+      <label class="login-field">
+        <span>{{ t('ui.login.5', lang) }}</span>
+        <div class="login-input-wrap">
+          <svg class="login-input-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input type="text" name="username" autocomplete="username" required autofocus>
+        </div>
+      </label>
+      <label class="login-field">
+        <span>{{ t('ui.login.6', lang) }}</span>
+        <div class="login-input-wrap">
+          <svg class="login-input-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="login-password" name="password" autocomplete="current-password" required>
+          <button type="button" class="login-pw-toggle" id="login-pw-toggle" aria-label="Show password" title="Show / Hide">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block login-submit-btn">{{ t('ui.login.7', lang) }}</button>
+    </form>
+
+    <div class="login-security-badge">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>{{ 'Brute-Force Protected · 2FA Ready · TLS/CSP' if is_en else 'محافظت در برابر نفوذ · تایید دو مرحله‌ای · نشست رمزنگاری‌شده' }}</span>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var pw = document.getElementById('login-password');
+      var btn = document.getElementById('login-pw-toggle');
+      if (pw && btn) {
+        btn.addEventListener('click', function(){
+          pw.type = (pw.type === 'password') ? 'text' : 'password';
+        });
+      }
+      var tb = document.getElementById('login-theme-toggle');
+      if (tb) {
+        tb.addEventListener('click', function(){
+          document.body.classList.toggle('hp-dark');
+          try { localStorage.setItem('hp_dark', document.body.classList.contains('hp-dark') ? '1' : '0'); } catch(e){}
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

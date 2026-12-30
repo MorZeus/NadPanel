@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.file_edit.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>✏️ {{ t('ui.file_edit.2', lang) }} <span class="badge" style="font-size:11px;">{{ ext }}</span></h2>
+  <span class="muted" dir="ltr">/~{{ principal.username }}/{{ path }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <form method="post" action="/files/save" id="fm-editor-form">
+    <input type="hidden" name="path" value="{{ path }}">
+    <input type="hidden" name="stay" id="fm-stay" value="1">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;" class="muted">
+      <span id="fm-editor-stats">Lines: — · Chars: —</span>
+      <span>Ctrl+S: {{ 'Save' if is_en else 'ذخیره' }} · Tab: 2 spaces</span>
+    </div>
+    <div style="display:flex;border:1px solid var(--da-border);border-radius:6px;overflow:hidden;background:#0e1318;">
+      <pre id="fm-gutter" style="margin:0;padding:10px 8px;min-width:44px;text-align:right;user-select:none;background:#141920;color:#6c7a89;font-family:Consolas,monospace;font-size:13px;line-height:1.5;overflow:hidden;"></pre>
+      <textarea name="content" id="fm-editor-area" dir="ltr" spellcheck="false"
+        style="flex:1;min-height:460px;padding:10px;border:0;outline:none;resize:vertical;background:#0e1318;color:#e8edf3;font-family:Consolas,monospace;font-size:13px;line-height:1.5;tab-size:2;">{{ content }}</textarea>
+    </div>
+    <div class="form-actions" style="margin-top:10px;display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary" onclick="document.getElementById('fm-stay').value='1';">{{ t('ui.file_edit.3', lang) }}</button>
+      <button type="submit" class="btn" onclick="document.getElementById('fm-stay').value='0';">{{ 'Save & Close' if is_en else 'ذخیره و بستن' }}</button>
+      <a class="btn" href="/files?dir={{ parent_dir }}">{{ t('ui.file_edit.4', lang) }}</a>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  var ta = document.getElementById('fm-editor-area');
+  var gutter = document.getElementById('fm-gutter');
+  var stats = document.getElementById('fm-editor-stats');
+  function sync() {
+    var lines = ta.value.split('\n').length;
+    var nums = [];
+    for (var i = 1; i <= lines; i++) nums.push(i);
+    gutter.textContent = nums.join('\n');
+    stats.textContent = 'Lines: ' + lines + ' · Chars: ' + ta.value.length;
+    gutter.scrollTop = ta.scrollTop;
+  }
+  ta.addEventListener('input', sync);
+  ta.addEventListener('scroll', function(){ gutter.scrollTop = ta.scrollTop; });
+  ta.addEventListener('keydown', function(e) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var s = ta.selectionStart, end = ta.selectionEnd;
+      ta.value = ta.value.substring(0, s) + '  ' + ta.value.substring(end);
+      ta.selectionStart = ta.selectionEnd = s + 2;
+      sync();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      document.getElementById('fm-stay').value = '1';
+      document.getElementById('fm-editor-form').submit();
+    }
+  });
+  sync();
+})();
+</script>
+{% endblock %}

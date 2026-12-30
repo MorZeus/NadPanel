@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}Web Terminal — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>💻 {{ 'Web Terminal' if is_en else 'ترمینال وب' }}</h2>
+  <span class="muted">{{ principal.username }}@server</span>
+</div>
+{% if err_msg %}<div class="alert alert-error">{{ err_msg }}</div>{% endif %}
+
+{% if not allowed %}
+<div class="panel-section">
+  <p class="muted">{{ 'SSH / Terminal access is disabled for your account. Contact the Administrator to enable SSH Access.' if is_en else 'دسترسی SSH و ترمینال برای اکانت شما غیرفعال است.' }}</p>
+</div>
+{% else %}
+<div class="panel-section">
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+    {% for label, qcmd in [('php -v', 'php -v'), ('ls -la', 'ls -la'), ('df -h', 'df -h'), ('free -m', 'free -m'), ('uptime', 'uptime')] %}
+    <button type="button" class="btn btn-mini" onclick="document.getElementById('term-cmd').value='{{ qcmd }}';document.getElementById('term-form').submit();">{{ label }}</button>
+    {% endfor %}
+  </div>
+  <form method="post" action="/terminal" id="term-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+    <input type="text" id="term-cmd" name="cmd" value="{{ command }}" placeholder="Enter shell command (e.g. php -v, ls -la)..." dir="ltr" style="flex:1;min-width:220px;font-family:Consolas,monospace;" autofocus>
+    <button type="submit" class="btn btn-primary">{{ 'Run' if is_en else 'اجرا' }}</button>
+  </form>
+  {% if output %}
+  <pre dir="ltr" style="margin-top:12px;background:#0b0e14;color:#a7f3d0;padding:12px;border-radius:6px;overflow:auto;max-height:420px;font-family:Consolas,monospace;font-size:12.5px;line-height:1.5;">$ {{ command }}
+{{ output }}</pre>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

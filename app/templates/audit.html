@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}Audit Log — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📜 {{ t('ui.audit.1', lang) }}</h2>
+  <form method="get" action="/admin/audit" class="inline-form">
+    <input type="text" name="action" value="{{ action }}" placeholder="{{ t('ui.audit.2', lang) }}">
+    <button type="submit" class="btn btn-mini">{{ t('ui.audit.3', lang) }}</button>
+  </form>
+</div>
+
+<div class="panel-section">
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.audit.4', lang) }}</th><th>{{ t('ui.audit.5', lang) }}</th><th>{{ t('ui.audit.6', lang) }}</th><th>{{ t('ui.audit.7', lang) }}</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td class="muted" dir="ltr">{{ r.created_at }}</td>
+        <td>{{ r.username or '—' }}</td>
+        <td><span class="badge role-badge-user">{{ r.action }}</span></td>
+        <td class="muted" dir="ltr">{{ r.detail }}</td>
+        <td class="muted" dir="ltr">{{ r.ip or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.audit.8', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

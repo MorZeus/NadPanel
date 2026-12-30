@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}DNS — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ t('ui.dns.1', lang) }}</h2>
+  <span class="muted">{{ t('ui.dns.2', lang) }} {{ records | length }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>➕ {{ t('ui.dns.3', lang) }}</h3>
+  <form method="post" action="/dns/add" class="form-grid">
+    <label><span>{{ t('ui.dns.4', lang) }}</span><input type="text" name="domain" required placeholder="example.com" dir="ltr"></label>
+    <label><span>{{ t('ui.dns.5', lang) }}</span><input type="text" name="name" value="@" dir="ltr"></label>
+    <label><span>{{ t('ui.dns.6', lang) }}</span>
+      <select name="rtype">
+        {% for rt in types %}<option value="{{ rt }}">{{ rt }}</option>{% endfor %}
+      </select></label>
+    <label><span>{{ t('ui.dns.7', lang) }}</span><input type="text" name="value" required dir="ltr"></label>
+    <label><span>TTL</span><input type="number" name="ttl" value="3600" min="60"></label>
+    <label><span>Priority (MX/SRV)</span><input type="number" name="priority" value="0"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.dns.8', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>🌐 {{ t('ui.dns.9', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.dns.10', lang) }}</th><th>{{ t('ui.dns.11', lang) }}</th><th>{{ t('ui.dns.12', lang) }}</th><th>{{ t('ui.dns.13', lang) }}</th><th>TTL</th><th>{{ t('ui.dns.14', lang) }}</th></tr></thead>
+    <tbody>
+      {% for r in records %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td dir="ltr">{{ r.domain }}</td>
+        <td dir="ltr">{{ r.name }}</td>
+        <td><span class="badge role-badge-user">{{ r.type }}</span></td>
+        <td dir="ltr"><code>{{ r.value }}</code></td>
+        <td>{{ r.ttl }}</td>
+        <td class="actions-cell">
+          <a class="btn btn-mini" href="/dns/zone/{{ r.domain }}">Zone</a>
+          <form method="post" action="/dns/sync/{{ r.domain }}" class="inline-form">
+            <button type="submit" class="btn btn-mini btn-primary">Sync Bind9</button>
+          </form>
+          <form method="post" action="/dns/{{ r.id }}/delete" class="inline-form" onsubmit="return confirm('Delete this record?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.dns.15', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">{{ t('ui.dns.16', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

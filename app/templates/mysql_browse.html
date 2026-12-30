@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ db.name }} — SQL Explorer — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🗄️ {{ db.name }} — {{ 'SQL Explorer' if is_en else 'مرورگر دیتابیس و SQL' }}</h2>
+  <a class="btn btn-mini" href="/mysql">{{ 'Back to Databases' if is_en else 'بازگشت به دیتابیس‌ها' }}</a>
+</div>
+{% if err_msg %}<div class="alert alert-error" dir="ltr">{{ err_msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>{{ 'Tables' if is_en else 'جدول‌ها' }} ({{ tables | length }})</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+    {% for tb in tables %}
+    <a class="btn btn-mini" href="/mysql/{{ db.id }}/browse?table={{ tb }}" dir="ltr">{{ tb }}</a>
+    {% else %}
+    <span class="muted">{{ 'No tables in this database.' if is_en else 'جدولی در این دیتابیس وجود ندارد.' }}</span>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="panel-section">
+  <h3>{{ 'Run SQL Query' if is_en else 'اجرای دستور SQL' }}</h3>
+  <form method="post" action="/mysql/{{ db.id }}/browse" style="display:flex;flex-direction:column;gap:8px;">
+    <textarea name="sql" rows="4" dir="ltr" placeholder="SHOW TABLES; or SELECT * FROM ... LIMIT 50;" style="font-family:Consolas,monospace;font-size:12.5px;">{{ query }}</textarea>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ 'Execute SQL' if is_en else 'اجرای کوئری' }}</button></div>
+  </form>
+</div>
+
+{% if cols %}
+<div class="panel-section">
+  <h3>{{ 'Results' if is_en else 'نتایج' }} ({{ rows_out | length }})</h3>
+  <table class="table">
+    <thead><tr>{% for c in cols %}<th dir="ltr">{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for r in rows_out %}
+      <tr>{% for cell in r %}<td dir="ltr" style="font-size:12px;">{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

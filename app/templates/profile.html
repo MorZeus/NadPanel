@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.profile.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🪪 {{ t('ui.profile.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+{% if new_token %}
+<div class="panel-section">
+  <h3>🔐 {{ t('ui.profile.3', lang) }}</h3>
+  <code style="display:block;padding:10px;direction:ltr;word-break:break-all;">{{ new_token }}</code>
+</div>
+{% endif %}
+
+{% if recovery_codes %}
+<div class="panel-section">
+  <h3>🛟 {{ t('ui.profile.4', lang) }}</h3>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;direction:ltr;">
+    {% for rc in recovery_codes %}<code>{{ rc }}</code>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>{{ t('ui.profile.5', lang) }}</h3>
+  <table class="table">
+    <tr><th>{{ t('ui.profile.6', lang) }}</th><td><strong>{{ principal.username }}</strong></td></tr>
+    <tr><th>{{ t('ui.profile.7', lang) }}</th><td><span class="badge role-badge-{{ principal.role }}">{{ principal.role }}</span></td></tr>
+    <tr><th>{{ t('ui.profile.8', lang) }}</th><td>{{ profile.email if profile and profile.email else '—' }}</td></tr>
+    <tr><th>{{ t('ui.profile.9', lang) }}</th><td>{% if has_2fa %}✅ {{ t('ui.profile.10', lang) }}{% else %}❌ {{ t('ui.profile.11', lang) }}{% endif %}</td></tr>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🔐 {{ t('ui.profile.12', lang) }}</h3>
+  {% if pending_secret %}
+    <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:10px;">
+      {% if pending_qr_svg %}
+      <div style="background:#fff;padding:8px;border-radius:8px;border:1px solid var(--da-border);display:inline-flex;line-height:0;">
+        {{ pending_qr_svg | safe }}
+      </div>
+      {% endif %}
+      <div style="flex:1;min-width:240px;">
+        <p style="margin:0 0 6px;">{{ t('ui.profile.13', lang) }} <code style="direction:ltr;">{{ pending_secret }}</code></p>
+        <p class="muted" style="direction:ltr;word-break:break-all;font-size:11.5px;margin:0;">{{ pending_uri }}</p>
+      </div>
+    </div>
+    <form method="post" action="/user/profile/2fa/confirm" class="form-grid">
+      <input type="hidden" name="secret" value="{{ pending_secret }}">
+      <label><span>{{ t('ui.profile.14', lang) }}</span><input type="text" name="code" required placeholder="123456"></label>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.profile.15', lang) }}</button></div>
+    </form>
+  {% elif has_2fa %}
+    <form method="post" action="/user/profile/2fa/disable" class="form-grid">
+      <label><span>{{ 'Account Password or 6-digit 2FA Code' if is_en else 'رمز عبور اکانت یا کد ۶ رقمی برنامه Authenticator' }}</span><input type="password" name="password" data-no-gen="1" required></label>
+      <div class="form-actions"><button type="submit" class="btn btn-danger">{{ t('ui.profile.17', lang) }}</button></div>
+    </form>
+  {% else %}
+    <form method="post" action="/user/profile/2fa/start">
+      <button type="submit" class="btn btn-primary">{{ t('ui.profile.18', lang) }}</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="panel-section">
+  <h3>🔑 {{ t('ui.profile.19', lang) }}</h3>
+  <form method="post" action="/user/profile/password" style="display:flex;flex-direction:column;gap:10px;max-width:440px;" onsubmit="if(document.getElementById('prof-pw1').value!==document.getElementById('prof-pw2').value){alert('Passwords do not match');return false;}">
+    <label><span>{{ t('ui.profile.20', lang) }}</span><input type="password" name="current_password" required></label>
+    <label>
+      <span>{{ t('ui.profile.21', lang) }}</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input type="password" id="prof-pw1" name="new_password" required minlength="8" style="flex:1;" dir="ltr">
+        <button type="button" class="btn btn-mini" title="Generate Strong Password" onclick="var s=hpGenStrongPw(22);document.getElementById('prof-pw1').value=s;document.getElementById('prof-pw2').value=s;">⚡ {{ 'Strong' if is_en else 'قوی' }}</button>
+        <button type="button" class="btn btn-mini" style="display:inline-flex;align-items:center;padding:4px 7px;" title="Show / Hide" onclick="hpTogglePw(['prof-pw1','prof-pw2'], this)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </label>
+    <label><span>{{ 'Confirm New Password' if is_en else 'تکرار رمز عبور جدید' }}</span><input type="password" id="prof-pw2" name="confirm_password" required minlength="8" dir="ltr"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.profile.22', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>🖥️ {{ t('ui.profile.23', lang) }}</h3>
+  <form method="post" action="/user/profile/sessions/revoke-others" style="margin-bottom:10px;">
+    <button type="submit" class="btn btn-ghost">{{ t('ui.profile.24', lang) }}</button>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.profile.25', lang) }}</th><th>IP</th><th>{{ t('ui.profile.26', lang) }}</th><th>{{ t('ui.profile.27', lang) }}</th><th>{{ t('ui.profile.28', lang) }}</th></tr></thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td><code>{{ s.id_short }}</code></td>
+        <td>{{ s.ip or '—' }}</td>
+        <td class="muted">{{ (s.user_agent or '—')[:60] }}</td>
+        <td>{{ ('Current Session' if s.is_current else 'Active') if is_en else ('نشست فعلی' if s.is_current else 'فعال') }}</td>
+        <td>
+          {% if not s.is_current %}
+          <form method="post" action="/user/profile/sessions/{{ s.id }}/revoke" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-sm">{{ t('ui.profile.29', lang) }}</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🗝️ {{ t('ui.profile.30', lang) }}</h3>
+  <form method="post" action="/user/profile/tokens/create" class="form-grid" style="margin-bottom:12px;">
+    <label><span>{{ t('ui.profile.31', lang) }}</span><input type="text" name="name" required placeholder="ci-deploy"></label>
+    <label><span>{{ t('ui.profile.32', lang) }}</span>
+      <select name="scopes">
+        <option value="read">read</option>
+        <option value="read,write">read,write</option>
+        <option value="admin">admin</option>
+      </select>
+    </label>
+    <label><span>{{ t('ui.profile.33', lang) }}</span><input type="number" name="ttl_days" value="90" min="1" max="3650"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.profile.34', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.profile.35', lang) }}</th><th>{{ t('ui.profile.36', lang) }}</th><th>{{ t('ui.profile.37', lang) }}</th><th>{{ t('ui.profile.38', lang) }}</th></tr></thead>
+    <tbody>
+      {% for t in tokens %}
+      <tr>
+        <td>{{ t.name }}</td>
+        <td><code>{{ t.token_prefix }}...</code></td>
+        <td>{{ t.scopes }}</td>
+        <td>
+          <form method="post" action="/user/profile/tokens/{{ t.id }}/revoke" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-sm">{{ t('ui.profile.39', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">{{ t('ui.profile.40', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

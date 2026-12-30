@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.dashboard.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<h2 style="display:none;">{{ t('ui.dashboard.2', lang) }}</h2>
+
+<div class="da-search-bar">
+  <span>{{ t('ui.dashboard.3', lang) }}</span>
+  <form method="get" action="/domains" style="display:flex;gap:4px;align-items:center;">
+    <input type="text" name="q" placeholder="{{ t('ui.dashboard.4', lang) }}">
+    <button type="submit">{{ t('ui.dashboard.5', lang) }}</button>
+  </form>
+  {% set lvl = view_level | default(principal.role) %}
+{% if lvl == 'admin' and principal.is_admin %}
+  <form method="get" action="/admin/users" style="display:flex;gap:4px;align-items:center;">
+    <input type="text" name="q" placeholder="{{ t('ui.dashboard.6', lang) }}">
+    <button type="submit">{{ t('ui.dashboard.7', lang) }}</button>
+  </form>
+  {% endif %}
+</div>
+
+{% set lvl = view_level | default(principal.role) %}
+{% if lvl == 'admin' and principal.is_admin %}
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">📦</span>
+    <h3>{{ t('ui.dashboard.8', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/admin/users">{{ t('ui.dashboard.9', lang) }}</a>
+    <a class="da-link" href="/admin/users">{{ t('ui.dashboard.10', lang) }}</a>
+    <a class="da-link" href="/admin/packages">{{ t('ui.dashboard.11', lang) }}</a>
+    <a class="da-link" href="/admin/tools">{{ t('ui.dashboard.12', lang) }}</a>
+    <a class="da-link" href="/user/profile">{{ t('ui.dashboard.13', lang) }}</a>
+    <a class="da-link" href="/tickets">{{ t('ui.dashboard.14', lang) }}</a>
+  </div>
+</div>
+
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">🖥️</span>
+    <h3>{{ t('ui.dashboard.15', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/admin/ips">{{ t('ui.dashboard.16', lang) }}</a>
+    <a class="da-link" href="/admin/tools">{{ t('ui.dashboard.17', lang) }}</a>
+    <a class="da-link" href="/dns">{{ t('ui.dashboard.18', lang) }}</a>
+    <a class="da-link" href="/admin/services">{{ t('ui.dashboard.19', lang) }}</a>
+    <a class="da-link" href="/admin/backup">{{ t('ui.dashboard.20', lang) }}</a>
+    <a class="da-link" href="/admin/tools">{{ t('ui.dashboard.21', lang) }}</a>
+    <a class="da-link" href="/admin/logs">{{ t('ui.dashboard.22', lang) }}</a>
+    <a class="da-link" href="/mail">{{ t('ui.dashboard.23', lang) }}</a>
+    <a class="da-link" href="/admin/tools">{{ t('ui.dashboard.24', lang) }}</a>
+    <a class="da-link" href="/admin/tools">{{ t('ui.dashboard.25', lang) }}</a>
+    <a class="da-link" href="/admin/multi-server">{{ t('ui.dashboard.26', lang) }}</a>
+    <a class="da-link" href="/admin/multi-server">{{ t('ui.dashboard.27', lang) }}</a>
+  </div>
+</div>
+
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">🔭</span>
+    <h3>{{ t('ui.dashboard.28', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/admin/tools">{{ t('ui.dashboard.29', lang) }}</a>
+    <a class="da-link" href="/admin/updates">{{ t('ui.dashboard.30', lang) }}</a>
+    <a class="da-link" href="/admin/plugins">{{ t('ui.dashboard.31', lang) }}</a>
+    <a class="da-link" href="/admin/tools">{{ t('ui.dashboard.32', lang) }}</a>
+    <a class="da-link" href="/admin/security">{{ t('ui.dashboard.33', lang) }}</a>
+    <a class="da-link" href="/admin/audit">{{ t('ui.dashboard.34', lang) }}</a>
+  </div>
+</div>
+{% elif lvl == 'reseller' and (principal.is_admin or principal.is_reseller) %}
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">👥</span>
+    <h3>{{ t('ui.dashboard.35', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/admin/users/new">{{ t('ui.dashboard.36', lang) }}</a>
+    <a class="da-link" href="/reseller">{{ t('ui.dashboard.37', lang) }}</a>
+    <a class="da-link" href="/admin/packages">{{ t('ui.dashboard.38', lang) }}</a>
+    <a class="da-link" href="/tickets">{{ t('ui.dashboard.39', lang) }}</a>
+    <a class="da-link" href="/user/profile">{{ t('ui.dashboard.40', lang) }}</a>
+  </div>
+</div>
+
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">🛠️</span>
+    <h3>{{ t('ui.dashboard.41', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/reseller">{{ t('ui.dashboard.42', lang) }}</a>
+    <a class="da-link" href="/backup">{{ t('ui.dashboard.43', lang) }}</a>
+    <a class="da-link" href="/ssh-keys">{{ t('ui.dashboard.44', lang) }}</a>
+    <a class="da-link" href="/login-keys">{{ t('ui.dashboard.45', lang) }}</a>
+    <a class="da-link" href="/dns">{{ t('ui.dashboard.46', lang) }}</a>
+  </div>
+</div>
+
+{% else %}
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">📦</span>
+    <h3>{{ t('ui.dashboard.47', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/domains">{{ t('ui.dashboard.48', lang) }}</a>
+    <a class="da-link" href="/ftp">{{ t('ui.dashboard.49', lang) }}</a>
+    <a class="da-link" href="/user/profile">{{ t('ui.dashboard.50', lang) }}</a>
+    <a class="da-link" href="/domains">{{ t('ui.dashboard.51', lang) }}</a>
+    <a class="da-link" href="/dns">{{ t('ui.dashboard.52', lang) }}</a>
+    <a class="da-link" href="/mysql">{{ t('ui.dashboard.53', lang) }}</a>
+    <a class="da-link" href="/tickets">{{ t('ui.dashboard.54', lang) }}</a>
+    <a class="da-link" href="/files">{{ t('ui.dashboard.55', lang) }}</a>
+    <a class="da-link" href="/backup">{{ t('ui.dashboard.56', lang) }}</a>
+  </div>
+</div>
+
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">📧</span>
+    <h3>{{ t('ui.dashboard.57', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/mail">{{ t('ui.dashboard.58', lang) }}</a>
+    <a class="da-link" href="/mail">{{ t('ui.dashboard.59', lang) }}</a>
+    <a class="da-link" href="/mail">{{ t('ui.dashboard.60', lang) }}</a>
+    <a class="da-link" href="/mail">{{ t('ui.dashboard.61', lang) }}</a>
+  </div>
+</div>
+
+<div class="da-cat">
+  <div class="da-cat-head">
+    <span class="ico">🔭</span>
+    <h3>{{ t('ui.dashboard.62', lang) }}</h3>
+  </div>
+  <div class="da-links-2col">
+    <a class="da-link" href="/domains">{{ t('ui.dashboard.63', lang) }}</a>
+    <a class="da-link" href="/domains">{{ t('ui.dashboard.64', lang) }}</a>
+    <a class="da-link" href="/domains">{{ t('ui.dashboard.65', lang) }}</a>
+    <a class="da-link" href="/cron">{{ t('ui.dashboard.66', lang) }}</a>
+    <a class="da-link" href="/user/login-history">{{ t('ui.dashboard.67', lang) }}</a>
+    <a class="da-link" href="/ssh-keys">{{ t('ui.dashboard.68', lang) }}</a>
+    <a class="da-link" href="/login-keys">{{ t('ui.dashboard.69', lang) }}</a>
+    <a class="da-link" href="/apps">{{ t('ui.dashboard.70', lang) }}</a>
+    <a class="da-link" href="/git">{{ 'Git Manager' if is_en else 'مدیریت Git' }}</a>
+    <a class="da-link" href="/redis">{{ 'Redis Cache (Unix Socket)' if is_en else 'سرویس اختصاصی Redis' }}</a>
+    <a class="da-link" href="/terminal">{{ 'Web Terminal' if is_en else 'ترمینال وب' }}</a>
+    <a class="da-link" href="/domains/stats">{{ 'Site Summary / Logs / Error Pages' if is_en else 'آمار سایت، لاگ‌ها و صفحات خطا' }}</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="muted" style="font-size:11.5px;margin-top:16px;">{{ principal.username }} »</div>
+{% endblock %}

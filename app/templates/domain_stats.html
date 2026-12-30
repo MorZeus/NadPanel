@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ 'Site Summary, Logs & Error Pages' if is_en else 'آمار سایت، لاگ‌ها و صفحات خطا' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📊 {{ 'Site Summary, Logs & Custom Error Pages' if is_en else 'آمار سایت، لاگ‌ها و صفحات خطا' }}</h2>
+  <a class="btn btn-mini" href="/domains">{{ 'Back to Domains' if is_en else 'بازگشت به دامنه‌ها' }}</a>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>{{ 'Domain Usage & Logs' if is_en else 'مصرف دامنه‌ها و لاگ وب‌سرور' }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ 'Domain' if is_en else 'دامنه' }}</th><th>PHP</th><th>SSL</th><th>{{ 'Disk Usage' if is_en else 'فضای مصرفی' }}</th><th>{{ 'Logs' if is_en else 'لاگ‌ها' }}</th></tr></thead>
+    <tbody>
+      {% for item in stats %}
+      <tr>
+        <td dir="ltr"><strong>{{ item.domain }}</strong></td>
+        <td>{{ item.php_version }}</td>
+        <td>{{ item.ssl_mode }}</td>
+        <td>{{ item.disk }}</td>
+        <td class="actions-cell">
+          <a class="btn btn-mini" href="/domains/stats?domain={{ item.domain }}&log=access">Access Log</a>
+          <a class="btn btn-mini" href="/domains/stats?domain={{ item.domain }}&log=error">Error Log</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">{{ 'No domains found.' if is_en else 'دامنه‌ای یافت نشد.' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if selected_domain %}
+<div class="panel-section">
+  <h3>📜 {{ selected_domain }} — {{ log_type | upper }} Log (Last 30 lines)</h3>
+  <pre dir="ltr" style="background:#0e1318;color:#d6e1ec;padding:10px;border-radius:6px;overflow:auto;max-height:280px;font-size:11.5px;">{{ log_text or 'No log entries.' }}</pre>
+</div>
+{% endif %}
+
+<div class="panel-section">
+  <h3>🚧 {{ 'Custom Error Pages (401, 403, 404, 500)' if is_en else 'صفحات خطای اختصاصی (401, 403, 404, 500)' }}</h3>
+  <form method="post" action="/domains/error-pages" style="display:flex;flex-direction:column;gap:10px;">
+    <div class="form-grid">
+      <label><span>{{ 'Domain' if is_en else 'دامنه' }}</span>
+        <select name="domain" required>
+          {% for item in stats %}<option value="{{ item.domain }}" {% if item.domain == selected_domain %}selected{% endif %}>{{ item.domain }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><span>{{ 'HTTP Code' if is_en else 'کد خطا' }}</span>
+        <select name="code">
+          <option value="404">404 Not Found (404.html)</option>
+          <option value="403">403 Forbidden (403.html)</option>
+          <option value="401">401 Unauthorized (401.html)</option>
+          <option value="500">500 Server Error (500.html)</option>
+        </select>
+      </label>
+    </div>
+    <label><span>HTML Content</span>
+      <textarea name="html_content" rows="6" dir="ltr" style="font-family:Consolas,monospace;font-size:12.5px;">&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;body style="font-family:sans-serif;text-align:center;padding:50px;"&gt;&lt;h1&gt;Error&lt;/h1&gt;&lt;p&gt;Custom error page.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</textarea>
+    </label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ 'Save Error Page' if is_en else 'ذخیره صفحه خطا' }}</button></div>
+  </form>
+</div>
+{% endblock %}

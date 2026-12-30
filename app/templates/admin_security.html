@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_security.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🛡️ {{ t('ui.admin_security.2', lang) }}</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <form method="post" action="/admin/security/scan">
+      <button type="submit" class="btn">{{ 'Malware & Permission Scan' if is_en else 'اسکن بدافزار و دسترسی‌ها' }}</button>
+    </form>
+    <form method="post" action="/admin/security/harden">
+      <button type="submit" class="btn btn-primary">{{ t('ui.admin_security.3', lang) }}</button>
+    </form>
+  </div>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>{{ t('ui.admin_security.4', lang) }}</h3>
+  <table class="table">
+    <tr><th>{{ t('ui.admin_security.5', lang) }}</th><td>{% if sec.ufw_active %}✅ {{ t('ui.admin_security.6', lang) }}{% else %}❌ {{ t('ui.admin_security.7', lang) }}{% endif %}</td></tr>
+    <tr><th>SSH PermitRootLogin</th><td><code>{{ sec.ssh.permit_root }}</code></td></tr>
+    <tr><th>SSH MaxAuthTries</th><td><code>{{ sec.ssh.max_auth_tries }}</code></td></tr>
+    <tr><th>Kernel SYN Cookies</th><td><code>{{ sec.sysctl.tcp_syncookies }}</code></td></tr>
+    <tr><th>Kernel RP Filter</th><td><code>{{ sec.sysctl.rp_filter }}</code></td></tr>
+    <tr><th>AppArmor</th><td><code>{{ sec.apparmor }}</code></td></tr>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🧱 {{ t('ui.admin_security.8', lang) }}</h3>
+  <form method="post" action="/admin/security/firewall/allow" class="form-grid" style="margin-bottom:12px;">
+    <label><span>{{ t('ui.admin_security.9', lang) }}</span><input type="number" name="port" min="1" max="65535" required placeholder="8080"></label>
+    <label><span>{{ t('ui.admin_security.10', lang) }}</span>
+      <select name="proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select>
+    </label>
+    <label><span>{{ t('ui.admin_security.11', lang) }}</span><input type="text" name="source_ip" placeholder="192.168.100.0/24"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_security.12', lang) }}</button></div>
+  </form>
+
+  <form method="post" action="/admin/security/firewall/deny-ip" class="form-grid" style="margin-bottom:12px;">
+    <label><span>{{ t('ui.admin_security.13', lang) }}</span><input type="text" name="ip" required placeholder="203.0.113.10"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-danger">{{ t('ui.admin_security.14', lang) }}</button></div>
+  </form>
+
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.admin_security.15', lang) }}</th><th>{{ t('ui.admin_security.16', lang) }}</th></tr></thead>
+    <tbody>
+      {% for r in sec.ufw_rules %}
+      <tr>
+        <td>{{ r.num }}</td>
+        <td><code style="direction:ltr;">{{ r.rule }}</code></td>
+        <td>
+          <form method="post" action="/admin/security/firewall/delete/{{ r.num }}" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-sm">{{ t('ui.admin_security.17', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">{{ t('ui.admin_security.18', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🚨 Brute-Force Monitor (Fail2Ban)</h3>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.admin_security.19', lang) }}</th><th>{{ t('ui.admin_security.20', lang) }}</th></tr></thead>
+    <tbody>
+      {% for j in sec.fail2ban_jails %}
+      <tr>
+        <td><strong>{{ j.jail }}</strong></td>
+        <td>
+          {% for ip in j.banned %}
+            <form method="post" action="/admin/security/fail2ban/unban" style="display:inline-block;margin:2px;">
+              <input type="hidden" name="jail" value="{{ j.jail }}">
+              <input type="hidden" name="ip" value="{{ ip }}">
+              <button type="submit" class="btn btn-ghost btn-sm">{{ ip }} ({{ t('ui.admin_security.21', lang) }} ✕)</button>
+            </form>
+          {% else %}
+            <span class="muted">{{ t('ui.admin_security.22', lang) }}</span>
+          {% endfor %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="2" class="muted">{{ t('ui.admin_security.23', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>🛡️ {{ t('ui.admin_security.24', lang) }}</h3>
+  <form method="post" action="/admin/security/modsec/toggle" class="form-grid" style="margin-bottom:12px;">
+    <label><span>SecRuleEngine</span>
+      <select name="engine">
+        <option value="On" {% if modsec_engine == 'On' %}selected{% endif %}>On ({{ t('ui.admin_security.25', lang) }})</option>
+        <option value="Off" {% if modsec_engine == 'Off' %}selected{% endif %}>Off ({{ t('ui.admin_security.26', lang) }})</option>
+      </select>
+    </label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_security.27', lang) }}</button></div>
+  </form>
+  <form method="post" action="/admin/security/modsec/skip" class="form-grid" style="margin-bottom:12px;">
+    <label><span>{{ t('ui.admin_security.28', lang) }}</span><input type="text" name="rule_id" required dir="ltr" placeholder="942100"></label>
+    <label><span>{{ t('ui.admin_security.29', lang) }}</span><input type="text" name="comment" placeholder="False positive"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-ghost">{{ t('ui.admin_security.30', lang) }}</button></div>
+  </form>
+  <table class="table">
+    <thead><tr><th>Rule ID</th><th>{{ t('ui.admin_security.31', lang) }}</th><th>{{ t('ui.admin_security.32', lang) }}</th></tr></thead>
+    <tbody>
+      {% for ms in modsec_skips %}
+      <tr><td><code>{{ ms.rule_id }}</code></td><td>{{ ms.comment or '—' }}</td><td><form method="post" action="/admin/security/modsec/skip/{{ ms.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-sm">{{ t('ui.admin_security.33', lang) }}</button></form></td></tr>
+      {% else %}<tr><td colspan="3" class="muted">{{ t('ui.admin_security.34', lang) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,481 @@
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if is_rtl(lang) else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/panel.css?v=4">
+  {% block head %}{% endblock %}
+</head>
+<body class="da-body">
+  <div class="da-shell">
+    <header class="da-banner">
+      <div style="display:flex;align-items:center;gap:8px;z-index:2;">
+        {% if principal %}
+        <button type="button" id="hp-mobile-menu-btn" class="hp-mobile-menu-btn" aria-label="Menu">☰</button>
+        {% endif %}
+        <a href="/" class="da-logo">Nad<span>Panel</span></a>
+      </div>
+      <div class="da-banner-dots">
+        {% if principal %}
+          <span class="muted">{{ principal.username }}</span>
+          {% for l in available_langs() %}
+            {% if l.code != lang %}
+              <a href="/lang/{{ l.code }}">{{ l.name }}</a>
+            {% endif %}
+          {% endfor %}
+          <button type="button" id="hp-cmd-btn"><span class="hp-qj-full">{{ t('common.quick_jump', lang) }}</span><span class="hp-qj-short">🔍</span></button>
+          <button type="button" id="hp-theme-btn" title="{{ t('common.toggle_theme', lang) }}">🌓</button>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="da-main-wrap">
+      <div class="da-left-col">
+        {% if principal %}
+        <div class="da-iconbar">
+          <a class="da-icon-btn" href="/"><span class="ico">🏠</span><span>{{ t('common.home', lang) }}</span></a>
+          <a class="da-icon-btn" href="/mail"><span class="ico">📧</span><span>{{ t('common.webmail', lang) }}</span></a>
+          <a class="da-icon-btn" href="/user/profile"><span class="ico">🔒</span><span>{{ t('common.password', lang) }}</span></a>
+          <a class="da-icon-btn" href="/apps"><span class="ico">🚀</span><span>{{ t('common.apps', lang) }}</span></a>
+          <a class="da-icon-btn" href="/domains"><span class="ico">🌍</span><span>{{ t('common.domains', lang) }}</span></a>
+          <a class="da-icon-btn" href="/files"><span class="ico">📝</span><span>{{ t('common.files', lang) }}</span></a>
+          <a class="da-icon-btn" href="/logout"><span class="ico">⭐</span><span>{{ t('common.logout', lang) }}</span></a>
+        </div>
+        {% endif %}
+
+        <main class="da-content">
+          {% if principal and principal.is_impersonation %}
+          <div class="alert alert-error" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>{{ t('ui.base.1', lang) }} <strong>{{ principal.username }}</strong></span>
+            <a class="btn btn-primary btn-sm" href="/impersonate/return">{{ t('ui.base.2', lang) }}</a>
+          </div>
+          {% endif %}
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+
+      {% if principal %}
+      <aside class="da-sidebar" id="hp-sidebar">
+        <button type="button" id="hp-mobile-close-btn" class="hp-mobile-close-btn" aria-label="Close">✕</button>
+        <a href="/tickets" class="da-msg-bar">
+          <span>{{ t('ui.base.3', lang) }}</span>
+          <span class="da-msg-badge">💬</span>
+        </a>
+
+        <div class="da-level-box">
+          {% set lvl = view_level | default(principal.role) %}
+          <div class="da-level-title">{{ t('ui.base.4', lang) }}</div>
+          {% if principal.is_admin %}
+            <a href="/?level=admin" class="da-level-item {{ 'current' if lvl == 'admin' else '' }}">{{ '» ' if lvl == 'admin' else '' }}{{ t('ui.base.5', lang) }}</a>
+            <a href="/?level=reseller" class="da-level-item {{ 'current' if lvl == 'reseller' else '' }}">{{ '» ' if lvl == 'reseller' else '' }}{{ t('ui.base.6', lang) }}</a>
+            <a href="/?level=user" class="da-level-item {{ 'current' if lvl == 'user' else '' }}">{{ '» ' if lvl == 'user' else '' }}{{ t('ui.base.7', lang) }}</a>
+          {% elif principal.is_reseller %}
+            <a href="/?level=reseller" class="da-level-item {{ 'current' if lvl == 'reseller' else '' }}">{{ '» ' if lvl == 'reseller' else '' }}{{ t('ui.base.8', lang) }}</a>
+            <a href="/?level=user" class="da-level-item {{ 'current' if lvl == 'user' else '' }}">{{ '» ' if lvl == 'user' else '' }}{{ t('ui.base.9', lang) }}</a>
+          {% else %}
+            <a href="/?level=user" class="da-level-item current">» {{ t('ui.base.10', lang) }}</a>
+          {% endif %}
+        </div>
+
+        {% if stats is defined %}
+        <table class="da-usage-table">
+          <thead><tr><th></th><th>{{ t('ui.base.11', lang) }}</th></tr></thead>
+          <tbody>
+            <tr><td>{{ t('ui.base.12', lang) }}</td><td>{{ stats.domains_mine }}</td></tr>
+            <tr><td>{{ t('ui.base.13', lang) }}</td><td>{{ stats.mysql_mine }}</td></tr>
+            <tr><td>{{ t('ui.base.14', lang) }}</td><td>{{ stats.mail_mine }}</td></tr>
+            <tr><td>{{ t('ui.base.15', lang) }}</td><td>{{ stats.ftp_mine }}</td></tr>
+            <tr><td>{{ t('ui.base.16', lang) }}</td><td>{{ stats.backups_mine }}</td></tr>
+            {% if principal.is_admin %}
+            <tr><td>{{ t('ui.base.17', lang) }}</td><td>{{ stats.domains }}</td></tr>
+            <tr><td>{{ t('ui.base.18', lang) }}</td><td>{{ stats.users }}</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+        {% endif %}
+
+        <div class="da-side-links">
+          <a href="/domains">• {{ t('nav.domain_setup', lang) }}</a>
+          <a href="/mysql">• {{ t('nav.mysql_mgmt', lang) }}</a>
+          <a href="/dns">• {{ t('nav.dns_mgmt', lang) }}</a>
+          <a href="/cron">• {{ t('nav.cron_jobs', lang) }}</a>
+          <a href="/backup">• {{ t('nav.backup_restore', lang) }}</a>
+          {% if principal.is_admin %}
+          <a href="/admin/security">• {{ t('nav.security_fw', lang) }}</a>
+          <a href="/admin/updates">• {{ t('nav.updates', lang) }}</a>
+          <a href="/admin/tools">• {{ t('nav.admin_tools', lang) }}</a>
+          <a href="/admin/logs">• {{ t('nav.log_viewer', lang) }}</a>
+          {% endif %}
+        </div>
+      </aside>
+      {% endif %}
+    </div>
+
+    <footer class="da-footer">
+      {{ app_name }} Web Control Panel — {{ t('ui.base.19', lang) }}
+    </footer>
+  </div>
+
+  <div id="hp-cmd-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;align-items:flex-start;justify-content:center;padding-top:10vh;">
+    <div style="background:#1e293b;color:#f8fafc;width:min(520px,92vw);border-radius:10px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+      <input id="hp-cmd-input" type="text" placeholder="{{ t('ui.base.20', lang) }}" style="width:100%;padding:10px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#f8fafc;">
+      <div id="hp-cmd-list" style="margin-top:10px;max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+  </div>
+
+  <div id="hp-confirm-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:10000;align-items:center;justify-content:center;">
+    <div style="background:#fff;color:#1e293b;width:min(420px,92vw);border:1px solid #2a5078;box-shadow:0 12px 32px rgba(0,0,0,0.35);">
+      <div class="da-bar" style="justify-content:space-between;">
+        <strong>⚠️ {{ t('ui.base.21', lang) }}</strong>
+        <button type="button" id="hp-confirm-x" style="padding:0 6px;">✕</button>
+      </div>
+      <div id="hp-confirm-msg" style="padding:16px;font-size:13px;line-height:1.6;"></div>
+      <div style="padding:10px 16px;background:#f1f5f9;border-top:1px solid #cbd5e1;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" id="hp-confirm-cancel" class="da-classic-btn">{{ t('ui.base.22', lang) }}</button>
+        <button type="button" id="hp-confirm-ok" class="btn btn-danger btn-sm">{{ t('ui.base.23', lang) }}</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const cModal = document.getElementById('hp-confirm-modal');
+      const cMsg = document.getElementById('hp-confirm-msg');
+      const cOk = document.getElementById('hp-confirm-ok');
+      const cCancel = document.getElementById('hp-confirm-cancel');
+      const cX = document.getElementById('hp-confirm-x');
+      let pendingSubmit = null;
+
+      function openConfirm(msg, onConfirm) {
+        cMsg.textContent = msg;
+        pendingSubmit = onConfirm;
+        cModal.style.display = 'flex';
+        cOk.focus();
+      }
+      function closeConfirm() {
+        cModal.style.display = 'none';
+        pendingSubmit = null;
+      }
+      if (cCancel) cCancel.addEventListener('click', closeConfirm);
+      if (cX) cX.addEventListener('click', closeConfirm);
+      if (cModal) cModal.addEventListener('click', e => { if (e.target === cModal) closeConfirm(); });
+      if (cOk) cOk.addEventListener('click', () => {
+        const fn = pendingSubmit;
+        closeConfirm();
+        if (fn) fn();
+      });
+
+      document.querySelectorAll('form[onsubmit*="confirm("]').forEach(form => {
+        const raw = form.getAttribute('onsubmit') || '';
+        const m = raw.match(/confirm\((['"])(.*?)\1\)/);
+        const msg = m ? m[2] : 'Are you sure?';
+        form.removeAttribute('onsubmit');
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          openConfirm(msg, () => form.submit());
+        });
+      });
+
+      document.querySelectorAll('button[onclick*="confirm("]').forEach(btn => {
+        const raw = btn.getAttribute('onclick') || '';
+        const m = raw.match(/confirm\((['"])(.*?)\1\)/);
+        const msg = m ? m[2] : 'Are you sure?';
+        btn.removeAttribute('onclick');
+        btn.addEventListener('click', e => {
+          e.preventDefault();
+          const form = btn.closest('form');
+          if (!form) return;
+          openConfirm(msg, () => {
+            if (btn.name) {
+              const hidden = document.createElement('input');
+              hidden.type = 'hidden';
+              hidden.name = btn.name;
+              hidden.value = btn.value;
+              form.appendChild(hidden);
+            }
+            form.submit();
+          });
+        });
+      });
+
+      // Universal pagination for every table with > 10 rows
+      const isEn = document.documentElement.lang === 'en';
+      document.querySelectorAll('table.table, table.da-table').forEach(tbl => {
+        if (tbl.hasAttribute('data-no-paginate') || (tbl.classList.contains('da-table') && tbl.closest('form'))) return;
+        const tbody = tbl.querySelector('tbody');
+        if (!tbody) return;
+        const rows = Array.from(tbody.querySelectorAll(':scope > tr'));
+        if (rows.length <= 10) return;
+        let pageSize = 10;
+        let page = 1;
+        const pager = document.createElement('div');
+        pager.className = 'hp-pager';
+        tbl.insertAdjacentElement('afterend', pager);
+
+        function draw() {
+          const total = rows.length;
+          const pages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(total / pageSize));
+          if (page > pages) page = pages;
+          const start = pageSize === 0 ? 0 : (page - 1) * pageSize;
+          const end = pageSize === 0 ? total : start + pageSize;
+          rows.forEach((tr, i) => { tr.style.display = (i >= start && i < end) ? '' : 'none'; });
+
+          const info = isEn ? `Showing ${start + 1}-${Math.min(end, total)} of ${total}` : `نمایش ${start + 1} تا ${Math.min(end, total)} از ${total}`;
+          pager.innerHTML = '';
+          const left = document.createElement('span');
+          left.textContent = info;
+          const right = document.createElement('div');
+          right.className = 'hp-pager-btns';
+
+          const sel = document.createElement('select');
+          [10, 25, 50, 0].forEach(sz => {
+            const opt = document.createElement('option');
+            opt.value = sz;
+            opt.textContent = sz === 0 ? (isEn ? 'All' : 'همه') : `${sz}`;
+            if (sz === pageSize) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener('change', () => { pageSize = parseInt(sel.value, 10); page = 1; draw(); });
+          right.appendChild(sel);
+
+          const prev = document.createElement('button');
+          prev.type = 'button';
+          prev.textContent = isEn ? '‹ Prev' : '‹ قبلی';
+          prev.disabled = page <= 1;
+          prev.addEventListener('click', () => { page--; draw(); });
+          right.appendChild(prev);
+
+          const maxBtns = 7;
+          let pStart = Math.max(1, page - 3);
+          let pEnd = Math.min(pages, pStart + maxBtns - 1);
+          if (pEnd - pStart < maxBtns - 1) pStart = Math.max(1, pEnd - maxBtns + 1);
+          for (let p = pStart; p <= pEnd; p++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = p;
+            if (p === page) b.className = 'active';
+            b.addEventListener('click', () => { page = p; draw(); });
+            right.appendChild(b);
+          }
+
+          const next = document.createElement('button');
+          next.type = 'button';
+          next.textContent = isEn ? 'Next ›' : 'بعدی ›';
+          next.disabled = page >= pages;
+          next.addEventListener('click', () => { page++; draw(); });
+          right.appendChild(next);
+
+          pager.appendChild(left);
+          pager.appendChild(right);
+        }
+        draw();
+      });
+    })();
+
+    // Clean ?msg=...&kind=... from the browser URL bar immediately after render
+    (function() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('msg') || u.searchParams.has('kind')) {
+          u.searchParams.delete('msg');
+          u.searchParams.delete('kind');
+          window.history.replaceState(null, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    (function() {
+      const m = document.cookie.match(/(?:^|; )hp_csrf=([^;]+)/);
+      if (m) {
+        const token = decodeURIComponent(m[1]);
+        const origFetch = window.fetch;
+        window.fetch = function(input, init) {
+          init = init || {};
+          const method = (init.method || 'GET').toUpperCase();
+          if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+            init.headers = Object.assign({}, init.headers || {}, {'X-CSRF-Token': token});
+          }
+          return origFetch(input, init);
+        };
+      }
+      const themeBtn = document.getElementById('hp-theme-btn');
+      if (localStorage.getItem('hp_theme') === 'dark') document.body.classList.add('hp-dark');
+      if (themeBtn) themeBtn.addEventListener('click', function() {
+        const isDark = document.body.classList.toggle('hp-dark');
+        localStorage.setItem('hp_theme', isDark ? 'dark' : 'light');
+      });
+      const modal = document.getElementById('hp-cmd-modal');
+      const input = document.getElementById('hp-cmd-input');
+      const list = document.getElementById('hp-cmd-list');
+      const items = Array.from(document.querySelectorAll('.da-sidebar a, .da-iconbar a, .da-link')).map(a => ({
+        title: a.textContent.trim(), href: a.getAttribute('href')
+      }));
+      function render(q) {
+        if (!list) return;
+        const ql = (q || '').toLowerCase();
+        list.innerHTML = items.filter(i => i.href && (i.title.toLowerCase().includes(ql) || i.href.includes(ql)))
+          .slice(0, 15)
+          .map(i => `<a href="${i.href}" style="padding:8px 10px;border-radius:6px;color:#e2e8f0;text-decoration:none;background:#0f172a;">${i.title} <span style="opacity:.5;font-size:12px;">${i.href}</span></a>`).join('');
+      }
+      function toggleCmd(open) {
+        if (!modal) return;
+        modal.style.display = open ? 'flex' : 'none';
+        if (open) { input.value = ''; render(''); input.focus(); }
+      }
+      const cmdBtn = document.getElementById('hp-cmd-btn');
+      if (cmdBtn) cmdBtn.addEventListener('click', () => toggleCmd(true));
+      if (modal) modal.addEventListener('click', e => { if (e.target === modal) toggleCmd(false); });
+      if (input) input.addEventListener('input', () => render(input.value));
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggleCmd(modal.style.display === 'none'); }
+        if (e.key === 'Escape' && modal && modal.style.display !== 'none') toggleCmd(false);
+      });
+    })();
+
+    // Clean ?msg=...&kind=... from the browser URL bar immediately after render
+    (function() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('msg') || u.searchParams.has('kind')) {
+          u.searchParams.delete('msg');
+          u.searchParams.delete('kind');
+          window.history.replaceState(null, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash);
+        }
+      } catch (e) {}
+    })();
+
+    // Cryptographically strong password generator + show/hide toggle
+    window.hpGenStrongPw = function(len) {
+      len = len || 22;
+      const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const lower = 'abcdefghijkmnpqrstuvwxyz';
+      const digits = '23456789';
+      const syms = '!@#$%^&*()-_=+[]{}.,?';
+      const all = upper + lower + digits + syms;
+      const rnd = new Uint32Array(len + 8);
+      window.crypto.getRandomValues(rnd);
+      const chars = [
+        upper[rnd[0] % upper.length],
+        lower[rnd[1] % lower.length],
+        digits[rnd[2] % digits.length],
+        syms[rnd[3] % syms.length]
+      ];
+      for (let i = 4; i < len; i++) {
+        chars.push(all[rnd[i] % all.length]);
+      }
+      for (let i = chars.length - 1; i > 0; i--) {
+        const j = rnd[len + (i % 8)] % (i + 1);
+        const t = chars[i]; chars[i] = chars[j]; chars[j] = t;
+      }
+      return chars.join('');
+    };
+    window.hpTogglePw = function(ids, btn) {
+      let shown = false;
+      ids.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.type === 'password') { el.type = 'text'; shown = true; }
+        else { el.type = 'password'; }
+      });
+      if (btn) {
+        btn.dataset.shown = shown ? '1' : '0';
+        btn.innerHTML = shown
+          ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+          : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+      }
+    };
+
+    // Auto-enhance all remaining password inputs with Strong generator + SVG Eye toggle
+    (function() {
+      const skipIds = new Set(['prof-pw1', 'prof-pw2', 'hp-pw1', 'hp-pw2']);
+      const eyeSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+      const isEn = document.documentElement.lang === 'en';
+      let idx = 0;
+      document.querySelectorAll('input[type="password"]').forEach(function(inp) {
+        if (skipIds.has(inp.id) || inp.dataset.noPwTools === '1' || inp.closest('.hp-pw-wrap')) return;
+        if (!inp.id) inp.id = 'hp-auto-pw-' + (++idx);
+        const wrap = document.createElement('span');
+        wrap.className = 'hp-pw-wrap';
+        wrap.style.cssText = 'display:inline-flex;gap:4px;align-items:center;max-width:100%;';
+        inp.parentNode.insertBefore(wrap, inp);
+        wrap.appendChild(inp);
+
+        if (inp.dataset.noGen !== '1' && inp.name !== 'current_password') {
+          const genBtn = document.createElement('button');
+          genBtn.type = 'button';
+          genBtn.className = 'btn btn-mini';
+          genBtn.title = isEn ? 'Generate Strong Password' : 'ساخت رمز بسیار قوی';
+          genBtn.textContent = isEn ? '⚡ Strong' : '⚡ قوی';
+          genBtn.addEventListener('click', function() {
+            const s = window.hpGenStrongPw(22);
+            inp.value = s;
+            const form = inp.closest('form');
+            if (form) {
+              const confirmEl = form.querySelector('input[name="confirm_password"], input[name="password2"]');
+              if (confirmEl) confirmEl.value = s;
+            }
+          });
+          wrap.appendChild(genBtn);
+        }
+
+        const eyeBtn = document.createElement('button');
+        eyeBtn.type = 'button';
+        eyeBtn.className = 'btn btn-mini';
+        eyeBtn.style.cssText = 'display:inline-flex;align-items:center;padding:4px 7px;';
+        eyeBtn.title = 'Show / Hide';
+        eyeBtn.innerHTML = eyeSvg;
+        eyeBtn.addEventListener('click', function() {
+          window.hpTogglePw([inp.id], eyeBtn);
+        });
+        wrap.appendChild(eyeBtn);
+      });
+    })();
+
+    // Clean ?msg=...&kind=... from the browser URL bar immediately after render
+    (function() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('msg') || u.searchParams.has('kind')) {
+          u.searchParams.delete('msg');
+          u.searchParams.delete('kind');
+          window.history.replaceState(null, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash);
+        }
+      } catch (e) {}
+    })();
+    // Mobile sidebar drawer toggle
+    (function() {
+      const btn = document.getElementById('hp-mobile-menu-btn');
+      const closeBtn = document.getElementById('hp-mobile-close-btn');
+      const sb = document.getElementById('hp-sidebar');
+      const bd = document.getElementById('hp-sidebar-backdrop');
+      if (!btn || !sb) return;
+      function toggle(open) {
+        const isOpen = typeof open === 'boolean' ? open : !sb.classList.contains('hp-open');
+        sb.classList.toggle('hp-open', isOpen);
+        if (bd) bd.classList.toggle('hp-open', isOpen);
+      }
+      btn.addEventListener('click', () => toggle());
+      if (closeBtn) closeBtn.addEventListener('click', () => toggle(false));
+      if (bd) bd.addEventListener('click', () => toggle(false));
+    })();
+  </script>
+  <div id="hp-sidebar-backdrop" class="hp-sidebar-backdrop"></div>
+  {% if principal %}
+  <nav class="hp-mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="/"><span class="ico">🏠</span><span>{{ t('common.home', lang) }}</span></a>
+    <a href="/domains"><span class="ico">🌐</span><span>{{ t('common.domains', lang) }}</span></a>
+    <a href="/files"><span class="ico">📝</span><span>{{ t('common.files', lang) }}</span></a>
+    <a href="/mail"><span class="ico">📧</span><span>{{ t('common.webmail', lang) }}</span></a>
+    <button type="button" id="hp-mobile-nav-menu"><span class="ico">☰</span><span>{{ 'Menu' if is_en else 'منو' }}</span></button>
+  </nav>
+  <script>
+    document.getElementById('hp-mobile-nav-menu')?.addEventListener('click', function(){
+      document.getElementById('hp-mobile-menu-btn')?.click();
+    });
+  </script>
+  {% endif %}
+</body>
+</html>

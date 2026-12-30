@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ ('Modify User ' ~ target.username) if is_en else ('ویرایش کاربر ' ~ target.username) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>✏️ {{ ('Modify User: ' ~ target.username) if is_en else ('ویرایش کاربر: ' ~ target.username) }}</h2>
+  <a class="btn btn-mini" href="/admin/users/{{ target.id }}/details">{{ 'Back to Details' if is_en else 'بازگشت به جزئیات' }}</a>
+</div>
+
+<form method="post" action="/admin/users/{{ target.id }}/modify">
+  <table class="da-table" data-no-paginate="1" style="margin-bottom:6px;">
+    <thead><tr><th colspan="3">{{ ('Account & Quotas' if is_en else 'مشخصات و سهمیه') }} — {{ target.username }}</th></tr></thead>
+    <tbody>
+      <tr><td style="width:220px;">Username:</td><td><strong>{{ target.username }}</strong></td><td></td></tr>
+      <tr><td>E-Mail:</td><td><input type="email" name="email" value="{{ target.email or '' }}" style="width:240px;padding:2px 6px;" dir="ltr"></td><td></td></tr>
+      <tr>
+        <td>Role / Package:</td>
+        <td>
+          <select name="role" style="padding:2px 6px;">
+            {% for r in roles %}<option value="{{ r }}" {% if r == target.role %}selected{% endif %}>{{ r }}</option>{% endfor %}
+          </select>
+          <select name="package_id" style="padding:2px 6px;">
+            <option value="0">— Custom / Unlimited —</option>
+            {% for p in packages %}<option value="{{ p.id }}" {% if p.id == target.package_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+          </select>
+        </td>
+        <td></td>
+      </tr>
+      <tr>
+        <td>IP:</td>
+        <td>
+          <select name="assigned_ip" style="padding:2px 6px;">
+            <option value="">— Default Server IP —</option>
+            {% for ip in ips %}<option value="{{ ip }}" {% if ip == assigned_ip %}selected{% endif %}>{{ ip }}</option>{% endfor %}
+          </select>
+        </td>
+        <td></td>
+      </tr>
+
+      {% for fname, flabel, fdef in [
+        ('bandwidth', 'Bandwidth (MB)', '0'),
+        ('quota', 'Disk Space (MB)', '0'),
+        ('inode', 'Inodes', '0'),
+        ('vdomains', 'Domains', '0'),
+        ('nsubdomains', 'Sub-Domains', '0'),
+        ('nemails', 'Email Accounts', '0'),
+        ('nemailf', 'Email Forwarders', '0'),
+        ('nemailml', 'Mailing Lists', '0'),
+        ('nemailr', 'AutoResponders', '0'),
+        ('daily_limit', 'Daily Send Limit', '-1'),
+        ('mysql', 'MySQL Databases', '0'),
+        ('domainptr', 'Domain Pointers', '0'),
+        ('ftp', 'Ftp Accounts', '0')
+      ] %}
+      <tr>
+        <td>{{ flabel }}</td>
+        <td><input type="text" name="{{ fname }}" value="{{ limits.get(fname, fdef) }}" style="width:120px;padding:2px 6px;" dir="ltr"></td>
+        <td><label style="display:inline-flex;gap:4px;align-items:center;"><input type="checkbox" name="u{{ fname }}" value="1" {% if limits.get('u' ~ fname, '1' if fdef == '0' else '0') == '1' %}checked{% endif %}> Unlimited</label></td>
+      </tr>
+      {% endfor %}
+
+      {% for feat, flab in [
+        ('ssl', 'Secure SSL'),
+        ('cgi', 'CGI Access'),
+        ('php', 'PHP Access'),
+        ('spam', 'SpamAssassin'),
+        ('catchall', 'Catch-All E-Mail'),
+        ('ssh', 'SSH Access'),
+        ('cron', 'Cron Jobs'),
+        ('sysinfo', 'System Info'),
+        ('dnscontrol', 'DNS Control')
+      ] %}
+      <tr>
+        <td>{{ flab }}</td>
+        <td><input type="checkbox" name="{{ feat }}" value="ON" {% if limits.get(feat, 'ON') == 'ON' %}checked{% endif %}></td>
+        <td></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="da-table" data-no-paginate="1">
+    <thead><tr><th colspan="3">Linux Control Groups - Resource Limits ({{ 'Default: Unlimited' if is_en else 'پیش‌فرض: نامحدود' }})</th></tr></thead>
+    <tbody>
+      {% for cname, clab, cex, cdesc in [
+        ('cpu_quota', 'CPU Quota', '400%', 'Leave blank for Unlimited (e.g. 100%, 400%).'),
+        ('mem_high', 'Memory High', '1G', 'Leave blank for Unlimited (e.g. 512M, 1G).'),
+        ('mem_max', 'Memory Max', '2G', 'Leave blank for Unlimited (e.g. 1G, 2G).'),
+        ('io_read', 'IO Read Bandwidth Max', '5M', 'Leave blank for Unlimited (e.g. 5M, 50M).'),
+        ('io_write', 'IO Write Bandwidth Max', '5M', 'Leave blank for Unlimited (e.g. 5M, 50M).'),
+        ('iops_read', 'IOPS Read Max', '1K', 'Leave blank for Unlimited (e.g. 1K, 5K).'),
+        ('iops_write', 'IOPS Write Max', '1K', 'Leave blank for Unlimited (e.g. 1K, 5K).'),
+        ('tasks_max', 'Tasks Max', '512', 'Leave blank for Unlimited (e.g. 256, 512).')
+      ] %}
+      <tr>
+        <td style="width:220px;">{{ clab }}</td>
+        <td style="width:160px;"><input type="text" name="{{ cname }}" value="{{ limits.get(cname, '') }}" placeholder="Unlimited ({{ cex }})" style="width:140px;padding:2px 6px;" dir="ltr"></td>
+        <td class="muted" style="font-size:11.5px;">{{ cdesc }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="da-bar" style="justify-content:flex-end;gap:8px;margin-top:6px;">
+    <a href="/admin/users/{{ target.id }}/details" class="btn btn-mini">{{ 'Cancel' if is_en else 'انصراف' }}</a>
+    <button type="submit" class="btn btn-mini btn-primary">{{ 'Save' if is_en else 'ذخیره' }}</button>
+  </div>
+</form>
+{% endblock %}

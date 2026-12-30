@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.ftp.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ t('ui.ftp.2', lang) }}</h2>
+  <span class="muted">{{ t('ui.ftp.3', lang) }} {{ accounts | length }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>➕ {{ t('ui.ftp.4', lang) }}</h3>
+  <form method="post" action="/ftp/create" class="form-grid">
+    <label><span>{{ t('ui.ftp.5', lang) }}</span>
+      <input type="text" name="username" required placeholder="ftpuser" pattern="[a-z_][a-z0-9_-]{0,31}"></label>
+    <label><span>{{ t('ui.ftp.6', lang) }}</span>
+      <input type="password" name="password" placeholder="{{ t('ui.ftp.7', lang) }}"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.ftp.8', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>📁 {{ t('ui.ftp.9', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.ftp.10', lang) }}</th><th>{{ t('ui.ftp.11', lang) }}</th><th>{{ t('ui.ftp.12', lang) }}</th></tr></thead>
+    <tbody>
+      {% for a in accounts %}
+      <tr>
+        <td>{{ a.id }}</td>
+        <td><strong dir="ltr">{{ a.username }}</strong></td>
+        <td class="muted">{{ a.created_at | round(0) | int }}</td>
+        <td class="actions-cell">
+          <form method="post" action="/ftp/{{ a.id }}/password" class="inline-form">
+            <input type="password" name="password" placeholder="{{ t('ui.ftp.13', lang) }}" minlength="8" required>
+            <button type="submit" class="btn btn-mini">{{ t('ui.ftp.14', lang) }}</button>
+          </form>
+          <form method="post" action="/ftp/{{ a.id }}/delete" class="inline-form" onsubmit="return confirm('Delete {{ a.username }}?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.ftp.15', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">{{ t('ui.ftp.16', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

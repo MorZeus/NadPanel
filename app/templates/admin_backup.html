@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_backup.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<h3 style="text-align:center;margin:4px 0 12px;">{{ t('ui.admin_backup.2', lang) }}</h3>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<form method="post" action="/admin/backup/run">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start;">
+    <div>
+      <div style="font-weight:700;margin-bottom:4px;">{{ t('ui.admin_backup.3', lang) }}</div>
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="who" value="all" checked> {{ t('ui.admin_backup.4', lang) }}</label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="who" value="except"> {{ t('ui.admin_backup.5', lang) }}</label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="who" value="selected"> {{ t('ui.admin_backup.6', lang) }}</label>
+      </div>
+      <div style="max-height:190px;overflow-y:auto;border:1px solid #b5c3d1;">
+        <table class="da-table">
+          <thead><tr><th>{{ t('ui.admin_backup.7', lang) }}</th><th>{{ t('ui.admin_backup.8', lang) }}</th><th>{{ t('ui.admin_backup.9', lang) }}</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr><td>{{ u.role }}</td><td>{{ u.username }}</td><td><input type="checkbox" name="selected_users" value="{{ u.id }}"></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="da-bar"><label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="checkbox" name="skip_suspended" value="1"> {{ t('ui.admin_backup.10', lang) }}</label></div>
+    </div>
+
+    <div>
+      <div style="font-weight:700;margin-bottom:4px;">{{ t('ui.admin_backup.11', lang) }}</div>
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:10px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="when" value="now" checked> {{ t('ui.admin_backup.12', lang) }}</label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="when" value="cron"> {{ t('ui.admin_backup.13', lang) }}</label>
+      </div>
+
+      <div style="font-weight:700;margin-bottom:4px;">{{ t('ui.admin_backup.14', lang) }}</div>
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="what" value="all" checked> {{ t('ui.admin_backup.15', lang) }}</label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="what" value="selected"> {{ t('ui.admin_backup.16', lang) }}</label>
+      </div>
+      <div style="border:1px solid #b5c3d1;padding:6px 10px;background:#f8fafc;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px;">
+        <label><input type="checkbox" checked> Domains Directory</label>
+        <label><input type="checkbox" checked> E-Mail Accounts</label>
+        <label><input type="checkbox" checked> Ftp Accounts</label>
+        <label><input type="checkbox" checked> E-Mail Data</label>
+        <label><input type="checkbox" checked> Database Settings</label>
+        <label><input type="checkbox" checked> Autoresponders</label>
+        <label><input type="checkbox" checked> Database Data</label>
+        <label><input type="checkbox" checked> Forwarders</label>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-weight:700;margin-bottom:4px;">{{ t('ui.admin_backup.17', lang) }}</div>
+      <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="where" value="local" checked> Local: /var/backups/hostpanel</label>
+        <label style="color:#fff;display:flex;gap:6px;align-items:center;"><input type="radio" name="where" value="ftp"> FTP / Remote</label>
+      </div>
+      <div style="border:1px solid #b5c3d1;padding:8px;background:#f8fafc;font-size:12px;">
+        <div>IP: <input type="text" name="ftp_ip" style="width:140px;padding:2px 4px;" dir="ltr"></div>
+        <div style="margin-top:4px;">User: <input type="text" name="ftp_user" style="width:140px;padding:2px 4px;" dir="ltr"></div>
+        <div style="margin-top:4px;">Path: <input type="text" name="ftp_path" value="/" style="width:140px;padding:2px 4px;" dir="ltr"></div>
+      </div>
+      <div style="text-align:end;margin-top:12px;">
+        <span>{{ t('ui.admin_backup.18', lang) }}</span>
+        <button type="submit" class="da-classic-btn">{{ t('ui.admin_backup.19', lang) }}</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<hr style="margin:18px 0;border:none;border-top:1px solid #cbd5e1;">
+
+<h3 style="text-align:center;margin:4px 0 12px;">{{ t('ui.admin_backup.20', lang) }}</h3>
+<table class="da-table" style="margin-bottom:16px;">
+  <thead><tr><th>{{ t('ui.admin_backup.21', lang) }}</th><th>{{ t('ui.admin_backup.22', lang) }}</th><th>{{ t('ui.admin_backup.23', lang) }}</th><th>{{ t('ui.admin_backup.24', lang) }}</th><th>{{ t('ui.admin_backup.25', lang) }}</th></tr></thead>
+  <tbody>
+    {% for b in backups %}
+    <tr>
+      <td>{{ b.username }}</td>
+      <td>{{ b.kind }}</td>
+      <td dir="ltr">{{ b.target }}</td>
+      <td>{{ b.size }}</td>
+      <td>
+        <form method="post" action="/backup/{{ b.id }}/restore" style="display:inline;"><button type="submit" class="da-classic-btn">{{ t('ui.admin_backup.26', lang) }}</button></form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">{{ t('ui.admin_backup.27', lang) }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h3 style="text-align:center;margin:4px 0 8px;">{{ t('ui.admin_backup.28', lang) }}</h3>
+<form method="post" action="/admin/backup/settings">
+  <div class="da-bar" style="flex-direction:column;align-items:flex-start;gap:4px;">
+    <label style="color:#fff;"><input type="checkbox" name="notify_msg" value="1" {% if settings.get('admin_bk_notify') == '1' %}checked{% endif %}> {{ t('ui.admin_backup.29', lang) }}</label>
+    <label style="color:#fff;"><input type="checkbox" name="local_ns" value="1" {% if settings.get('admin_bk_local_ns') == '1' %}checked{% endif %}> {{ t('ui.admin_backup.30', lang) }}</label>
+    <label style="color:#fff;"><input type="checkbox" name="restore_spf" value="1" {% if settings.get('admin_bk_restore_spf') == '1' %}checked{% endif %}> {{ t('ui.admin_backup.31', lang) }}</label>
+  </div>
+  <div style="text-align:end;margin-top:4px;">
+    <button type="submit" class="da-classic-btn">{{ t('ui.admin_backup.32', lang) }}</button>
+  </div>
+</form>
+
+<div class="muted" style="font-size:11.5px;margin-top:12px;">
+  <a href="/" style="color:inherit;">{{ principal.username }}</a> » {{ t('ui.admin_backup.33', lang) }}
+</div>
+{% endblock %}

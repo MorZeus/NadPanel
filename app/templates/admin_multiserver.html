@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.admin_multiserver.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>🌐 {{ t('ui.admin_multiserver.2', lang) }}</h2>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>📊 {{ t('ui.admin_multiserver.3', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>{{ t('ui.admin_multiserver.4', lang) }}</th><th>{{ t('ui.admin_multiserver.5', lang) }}</th></tr></thead>
+    <tbody>
+      <tr><td>{{ t('ui.admin_multiserver.6', lang) }}</td><td>{{ totals.admins }} / {{ totals.resellers }} / {{ totals.users }}</td></tr>
+      <tr><td>{{ t('ui.admin_multiserver.7', lang) }}</td><td>{{ totals.domains }}</td></tr>
+      <tr><td>{{ t('ui.admin_multiserver.8', lang) }}</td><td>{{ totals.mysql }}</td></tr>
+      <tr><td>{{ t('ui.admin_multiserver.9', lang) }}</td><td>{{ totals.emails }} / {{ totals.forwarders }}</td></tr>
+      <tr><td>{{ t('ui.admin_multiserver.10', lang) }}</td><td>{{ totals.ftp }}</td></tr>
+      <tr><td>{{ t('ui.admin_multiserver.11', lang) }}</td><td>{{ totals.backups }} / {{ totals.apps }}</td></tr>
+      <tr><td>{{ t('ui.admin_multiserver.12', lang) }}</td><td>{{ sys_info.ram_used_mb }} / {{ sys_info.ram_total_mb }} MB</td></tr>
+      <tr><td>{{ t('ui.admin_multiserver.13', lang) }}</td><td>{{ sys_info.disk_used_gb }} / {{ sys_info.disk_total_gb }} GB</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="panel-section">
+  <h3>➕ {{ t('ui.admin_multiserver.14', lang) }}</h3>
+  <form method="post" action="/admin/multi-server/add" class="form-grid">
+    <label><span>IP</span><input type="text" name="ip" required dir="ltr" placeholder="192.168.100.138"></label>
+    <label><span>{{ t('ui.admin_multiserver.15', lang) }}</span><input type="number" name="port" value="8000" min="1" max="65535"></label>
+    <label><span>{{ t('ui.admin_multiserver.16', lang) }}</span><input type="text" name="username" value="admin" dir="ltr"></label>
+    <label><span>SSL</span><select name="use_ssl"><option value="1">SSL</option><option value="0">HTTP</option></select></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.admin_multiserver.17', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>🖥️ {{ t('ui.admin_multiserver.18', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>IP</th><th>{{ t('ui.admin_multiserver.19', lang) }}</th><th>{{ t('ui.admin_multiserver.20', lang) }}</th><th>SSL</th><th>{{ t('ui.admin_multiserver.21', lang) }}</th></tr></thead>
+    <tbody>
+      {% for s in servers %}
+      <tr>
+        <td dir="ltr"><strong>{{ s.ip }}</strong></td>
+        <td>{{ s.port }}</td>
+        <td>{{ s.username }}</td>
+        <td>{{ 'Yes' if s.use_ssl else 'No' }}</td>
+        <td><form method="post" action="/admin/multi-server/{{ s.id }}/delete" style="display:inline;"><button type="submit" class="btn btn-danger btn-sm">{{ t('ui.admin_multiserver.22', lang) }}</button></form></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">{{ t('ui.admin_multiserver.23', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

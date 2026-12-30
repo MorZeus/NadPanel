@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.services.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>⚙️ {{ t('ui.services.2', lang) }}</h2>
+</div>
+
+<div class="panel-section">
+  <table class="table">
+    <thead><tr><th>{{ t('ui.services.3', lang) }}</th><th>{{ t('ui.services.4', lang) }}</th><th>{{ t('ui.services.5', lang) }}</th></tr></thead>
+    <tbody>
+      {% for s in statuses %}
+      <tr>
+        <td dir="ltr"><strong>{{ s.name }}</strong></td>
+        <td>
+          {% if s.running %}<span class="badge badge-ok">{{ t('ui.services.6', lang) }}</span>
+          {% else %}<span class="badge badge-warn">{{ t('ui.services.7', lang) }}</span>{% endif %}
+        </td>
+        <td class="muted" dir="ltr">{{ s.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">{{ t('ui.services.8', lang) }}</p>
+</div>
+{% endblock %}

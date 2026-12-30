@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ ('Edit Package' if pkg else t('ui.packages.4', lang)) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📦 {{ (('Edit Package: ' ~ pkg.name) if is_en else ('ویرایش پکیج: ' ~ pkg.name)) if pkg else t('ui.packages.4', lang) }}</h2>
+  <a class="btn btn-mini" href="/admin/packages">{{ 'Back to Packages' if is_en else 'بازگشت به پکیج‌ها' }}</a>
+</div>
+
+<div class="panel-section">
+  <form method="post" action="{{ action }}" class="form-grid">
+    <label><span>{{ t('ui.packages.5', lang) }}</span><input type="text" name="name" value="{{ pkg.name if pkg else '' }}" required autofocus></label>
+    <label><span>{{ t('ui.packages.6', lang) }} (0 = ∞)</span><input type="number" name="disk_quota" value="{{ pkg.disk_quota if pkg else 0 }}" min="0"></label>
+    <label><span>{{ t('ui.packages.7', lang) }} (0 = ∞)</span><input type="number" name="max_domains" value="{{ pkg.max_domains if pkg else 0 }}" min="0"></label>
+    <label><span>{{ t('ui.packages.8', lang) }} (0 = ∞)</span><input type="number" name="max_mysql" value="{{ pkg.max_mysql if pkg else 0 }}" min="0"></label>
+    <label><span>{{ t('ui.packages.9', lang) }} (0 = ∞)</span><input type="number" name="max_email" value="{{ pkg.max_email if pkg else 0 }}" min="0"></label>
+    <label><span>{{ t('ui.packages.10', lang) }} (0 = ∞)</span><input type="number" name="max_users" value="{{ pkg.max_users if pkg else 0 }}" min="0"></label>
+    <label><span>{{ t('ui.packages.11', lang) }} (0 = ∞)</span><input type="number" name="bandwidth_mb" value="{{ pkg.bandwidth_mb if pkg else 0 }}" min="0"></label>
+    <label><span>{{ t('ui.packages.12', lang) }}</span>
+      <select name="is_default">
+        <option value="0" {% if not pkg or not pkg.is_default %}selected{% endif %}>{{ t('ui.packages.13', lang) }}</option>
+        <option value="1" {% if pkg and pkg.is_default %}selected{% endif %}>{{ t('ui.packages.14', lang) }}</option>
+      </select>
+    </label>
+    <div class="form-actions" style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">{{ ('Save Changes' if is_en else 'ذخیره تغییرات') if pkg else t('ui.packages.15', lang) }}</button>
+      <a class="btn" href="/admin/packages">{{ 'Cancel' if is_en else 'انصراف' }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

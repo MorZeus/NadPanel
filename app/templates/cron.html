@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}Cron Jobs — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>{{ t('ui.cron.1', lang) }}</h2>
+  <span class="muted">{{ t('ui.cron.2', lang) }} {{ jobs | length }}</span>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>➕ {{ t('ui.cron.3', lang) }}</h3>
+  <form method="post" action="/cron/create" class="form-grid">
+    <label><span>{{ t('ui.cron.4', lang) }}</span>
+      <input type="text" name="schedule" required placeholder="*/5 * * * *" dir="ltr"></label>
+    <label><span>{{ t('ui.cron.5', lang) }}</span>
+      <input type="text" name="command" required placeholder="/usr/bin/php /home/user/cron.php" dir="ltr"></label>
+    <label><span>{{ t('ui.cron.6', lang) }}</span>
+      <input type="text" name="name"></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t('ui.cron.7', lang) }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>⏰ {{ t('ui.cron.8', lang) }}</h3>
+  <table class="table">
+    <thead><tr><th>#</th><th>{{ t('ui.cron.9', lang) }}</th><th>{{ t('ui.cron.10', lang) }}</th><th>{{ t('ui.cron.11', lang) }}</th><th>{{ t('ui.cron.12', lang) }}</th><th>{{ t('ui.cron.13', lang) }}</th></tr></thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td>{{ j.id }}</td>
+        <td>{{ j.name or '—' }}</td>
+        <td dir="ltr"><code>{{ j.schedule }}</code></td>
+        <td dir="ltr"><code>{{ j.command }}</code></td>
+        <td>
+          {% if j.enabled %}<span class="badge badge-ok">{{ t('ui.cron.14', lang) }}</span>
+          {% else %}<span class="badge badge-warn">{{ t('ui.cron.15', lang) }}</span>{% endif %}
+        </td>
+        <td class="actions-cell">
+          <form method="post" action="/cron/{{ j.id }}/toggle" class="inline-form">
+            <input type="hidden" name="enabled" value="{{ 0 if j.enabled else 1 }}">
+            <button type="submit" class="btn btn-mini">{{ ('Disable' if j.enabled else 'Enable') if is_en else ('توقف' if j.enabled else 'فعال') }}</button>
+          </form>
+          <form method="post" action="/cron/{{ j.id }}/delete" class="inline-form" onsubmit="return confirm('Delete this cron job?');">
+            <button type="submit" class="btn btn-mini btn-danger">{{ t('ui.cron.16', lang) }}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted">{{ t('ui.cron.17', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}Webmail — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📬 {{ 'NadPanel Webmail (IMAP / SMTP)' if is_en else 'وب‌میل NadPanel (IMAP / SMTP)' }}</h2>
+  <a class="btn btn-mini" href="/mail">{{ 'Back to E-Mail Manager' if is_en else 'بازگشت به مدیریت ایمیل' }}</a>
+</div>
+{% if msg %}<div class="alert alert-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>{% endif %}
+
+<div class="panel-section">
+  <h3>🔑 {{ 'Connect Mailbox' if is_en else 'اتصال به صندوق ایمیل' }}</h3>
+  <form method="post" action="/mail/webmail" class="form-grid">
+    <label><span>{{ 'Email Address' if is_en else 'آدرس ایمیل' }}</span>
+      {% if mailboxes %}
+      <select name="email_addr">
+        {% for m in mailboxes %}<option value="{{ m.address }}" {% if m.address == addr %}selected{% endif %}>{{ m.address }}</option>{% endfor %}
+      </select>
+      {% else %}
+      <input type="email" name="email_addr" value="{{ addr }}" placeholder="user@domain.com" required dir="ltr">
+      {% endif %}
+    </label>
+    <label><span>{{ 'Mailbox Password' if is_en else 'رمز ایمیل' }}</span>
+      <input type="password" name="email_pass" value="{{ email_pass }}" data-no-gen="1" required dir="ltr">
+    </label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ 'Open Inbox' if is_en else 'باز کردن صندوق ورودی' }}</button></div>
+  </form>
+</div>
+
+{% if email_pass %}
+<div class="panel-section">
+  <h3>✉️ {{ 'Compose & Send' if is_en else 'ارسال ایمیل جدید' }}</h3>
+  <form method="post" action="/mail/webmail" style="display:flex;flex-direction:column;gap:8px;">
+    <input type="hidden" name="action" value="send">
+    <input type="hidden" name="email_addr" value="{{ addr }}">
+    <input type="hidden" name="email_pass" value="{{ email_pass }}">
+    <div class="form-grid">
+      <label><span>{{ 'To' if is_en else 'گیرنده' }}</span><input type="email" name="to_addr" required placeholder="recipient@example.com" dir="ltr"></label>
+      <label><span>{{ 'Subject' if is_en else 'موضوع' }}</span><input type="text" name="subject" required></label>
+    </div>
+    <label><span>{{ 'Message' if is_en else 'متن پیام' }}</span><textarea name="body" rows="4" required></textarea></label>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ 'Send Email' if is_en else 'ارسال ایمیل' }}</button></div>
+  </form>
+</div>
+
+<div class="panel-section">
+  <h3>📥 INBOX ({{ messages | length }})</h3>
+  <table class="table">
+    <thead><tr><th>{{ 'From' if is_en else 'فرستنده' }}</th><th>{{ 'Subject' if is_en else 'موضوع' }}</th><th>{{ 'Date' if is_en else 'تاریخ' }}</th><th>{{ 'Preview' if is_en else 'پیش‌نمایش' }}</th></tr></thead>
+    <tbody>
+      {% for m in messages %}
+      <tr>
+        <td dir="ltr">{{ m.from }}</td>
+        <td><strong>{{ m.subject }}</strong></td>
+        <td class="muted" style="font-size:11.5px;">{{ m.date }}</td>
+        <td class="muted" style="font-size:12px;">{{ m.snippet }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">{{ 'Inbox is empty.' if is_en else 'صندوق ورودی خالی است.' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

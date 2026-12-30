@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% set lang = request.cookies.get('hp_lang', 'en') if request else 'en' %}
+{% set is_en = (lang == 'en') %}
+{% block title %}{{ t('ui.login_history.1', lang) }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>📜 {{ t('ui.login_history.2', lang) }}</h2>
+  <a href="/user/profile" class="btn btn-ghost btn-sm">{{ t('ui.login_history.3', lang) }}</a>
+</div>
+<div class="panel-section">
+  <table class="table">
+    <thead><tr><th>{{ t('ui.login_history.4', lang) }}</th><th>IP</th><th>{{ t('ui.login_history.5', lang) }}</th></tr></thead>
+    <tbody>
+      {% for h in history %}
+      <tr>
+        <td><code>{{ h.action }}</code></td>
+        <td dir="ltr">{{ h.ip or '—' }}</td>
+        <td>{{ h.created_at | round(0) | int }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="muted">{{ t('ui.login_history.6', lang) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
