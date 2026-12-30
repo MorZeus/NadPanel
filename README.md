@@ -5,7 +5,7 @@
 ## One-Line Installation (Ubuntu 22.04+ / Debian 12+)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<YOUR_GITHUB_USER>/NadPanel/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/MorZeus/NadPanel/main/install.sh | sudo bash
 ```
 
 ## Key Features

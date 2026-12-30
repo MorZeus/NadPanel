@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # NadPanel — Free & Open-Source One-Line Installer (Ubuntu 22.04+ / Debian 12+)
-# Usage: curl -fsSL https://raw.githubusercontent.com/<OWNER>/NadPanel/main/install.sh | sudo bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/MorZeus/NadPanel/main/install.sh | sudo bash
 set -euo pipefail
 
 APP_DIR="/opt/nadpanel"
-REPO_URL="${NADPANEL_REPO:-https://github.com/nadpanel/NadPanel.git}"
+REPO_URL="${NADPANEL_REPO:-https://github.com/MorZeus/NadPanel.git}"
 PANEL_PORT="${NADPANEL_PORT:-2222}"
 SERVICE_USER="nadpanel"
 
